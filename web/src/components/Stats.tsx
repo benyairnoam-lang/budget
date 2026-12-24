@@ -2,8 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { daysBetween } from '../lib/dates';
-import { formatAgorot, formatDate, formatPeriod } from '../lib/format';
+import { formatAgorot, formatDate } from '../lib/format';
 import type { StatsResponse } from '../types';
+import { Card, CardTitle } from './ui/card';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Skeleton } from './ui/skeleton';
+import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react';
 
 export default function Stats() {
   const { state } = useApp();
@@ -48,20 +54,20 @@ export default function Stats() {
       <h1 className="text-xl font-bold">סטטיסטיקות</h1>
 
       {/* טווח תאריכים */}
-      <div className="flex items-center gap-2 text-xs">
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={dateCls} aria-label="מתאריך" />
-        <span className="text-slate-400">→</span>
-        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className={dateCls} aria-label="עד תאריך" />
+      <div className="flex items-end gap-2">
+        <label className="flex-1">
+          <span className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">מתאריך</span>
+          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="מתאריך" />
+        </label>
+        <span className="pb-3 text-slate-400" aria-hidden="true">←</span>
+        <label className="flex-1">
+          <span className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">עד תאריך</span>
+          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="עד תאריך" />
+        </label>
         {budget && (
-          <button
-            onClick={() => {
-              setFrom(budget.startDate);
-              setTo(budget.endDate);
-            }}
-            className="rounded-full bg-slate-200 px-3 py-1.5 font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-          >
+          <Button variant="secondary" onClick={() => { setFrom(budget.startDate); setTo(budget.endDate); }}>
             תקופת התקציב
-          </button>
+          </Button>
         )}
       </div>
 
@@ -71,54 +77,59 @@ export default function Stats() {
         </div>
       )}
       {loading && !stats ? (
-        <div className="py-10 text-center text-slate-400">טוען…</div>
+        <div className="flex flex-col gap-4" aria-label="טוען" role="status">
+          <Skeleton className="h-36 w-full" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
       ) : stats ? (
         <>
-          {/* תחזית */}
+          {/* פסק־דין אחד: תחזית + השוואה לתקופה הקודמת + סך התקופה */}
           {stats.forecast && budget?.state && (
-            <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-              <div className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
-                תחזית לסוף התקופה ({budget.state.daysLeft} ימים נותרו)
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle>תחזית לסוף התקופה · {budget.state.daysLeft} ימים נותרו</CardTitle>
+                {stats.previousPeriod && (
+                  <DeltaLine
+                    current={budget.state.spentAgorot}
+                    previous={stats.previousPeriod.spentAgorot}
+                  />
+                )}
               </div>
-              <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="mt-1 text-xs text-muted-foreground">
+                הוצאות <span className="num">{formatAgorot(stats.totals.charge)}</span> · זיכויים{' '}
+                <span className="num text-emerald-600 dark:text-emerald-400">{formatAgorot(stats.totals.credit)}</span>{' '}
+                בתקופה <span className="inline-flex items-center gap-1"><span dir="ltr">{formatDate(stats.from)}</span><span aria-hidden="true">–</span><span dir="ltr">{formatDate(stats.to)}</span></span>
+              </div>
+              <div
+                className={`num mt-3 text-4xl font-bold ${
+                  stats.forecast.projectedEndBalanceAgorot >= 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {formatAgorot(stats.forecast.projectedEndBalanceAgorot)}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {stats.forecast.projectedEndBalanceAgorot >= 0 ? 'יתרה צפויה בסוף התקופה' : 'חריגה צפויה בסוף התקופה'}
+              </div>
+              {budget.state.elapsedDays <= 3 && (
+                <div className="mt-3 flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    מבוסס על {budget.state.elapsedDays} יום בלבד — לא להסתמך עד יום 3–4.
+                  </span>
+                </div>
+              )}
+              <div className="mt-4 grid grid-cols-2 gap-2 text-center">
                 <ForecastCell label="ממוצע יומי" value={formatAgorot(stats.forecast.avgPerDayAgorot)} />
                 <ForecastCell label="צריכה משוערת" value={formatAgorot(stats.forecast.projectedSpendAgorot)} />
-                <ForecastCell
-                  label="יתרה צפויה"
-                  value={formatAgorot(stats.forecast.projectedEndBalanceAgorot)}
-                  tone={stats.forecast.projectedEndBalanceAgorot >= 0 ? 'good' : 'bad'}
-                />
               </div>
-            </section>
+            </Card>
           )}
 
           {/* גרף תקציב מצטבר: תוכנן מול בפועל */}
           {budget && <CumulativeSection stats={stats} />}
-
-          {/* השוואה לתקופה הקודמת */}
-          {stats.previousPeriod && (
-            <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-              <div className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
-                השוואה לתקופה הקודמת
-              </div>
-              <div className="text-[11px] text-slate-400">
-                {formatPeriod(stats.previousPeriod.startDate, stats.previousPeriod.endDate)}
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-center">
-                <div className="rounded-xl bg-slate-50 py-2 dark:bg-slate-800/60">
-                  <div className="text-[11px] text-slate-400">בתקופה הקודמת</div>
-                  <div className="text-sm font-bold">{formatAgorot(stats.previousPeriod.spentAgorot)}</div>
-                </div>
-                <div className="rounded-xl bg-slate-50 py-2 dark:bg-slate-800/60">
-                  <div className="text-[11px] text-slate-400">בתקופה הנוכחית</div>
-                  <div className="text-sm font-bold">
-                    {formatAgorot(budget?.state?.spentAgorot ?? stats.totals.charge - stats.totals.credit)}
-                  </div>
-                </div>
-              </div>
-              <DeltaLine current={budget?.state?.spentAgorot ?? stats.totals.charge - stats.totals.credit} previous={stats.previousPeriod.spentAgorot} />
-            </section>
-          )}
 
           {/* גרף הוצאה יומית */}
           <DailyBarsSection stats={stats} />
@@ -136,6 +147,12 @@ export default function Stats() {
             title="לפי משתמש"
             rows={stats.byUser.map((r) => ({ key: r.userId ?? 'x', label: r.name ?? 'לא צוין', total: r.total }))}
           />
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between rounded-3xl border border-border bg-card px-4 py-3 text-sm font-semibold">
+              פילוחים נוספים — אמצעי תשלום ומקור
+              <span aria-hidden="true" className="text-muted-foreground group-open:rotate-180">⌄</span>
+            </summary>
+            <div className="mt-3 flex flex-col gap-4">
           <BarList
             title="לפי אמצעי תשלום"
             rows={stats.byPayment.map((r) => ({
@@ -152,25 +169,9 @@ export default function Stats() {
               total: r.total,
             }))}
           />
+            </div>
+          </details>
 
-          {/* סיכום טווח */}
-          <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900 text-center">
-            <div className="text-[11px] text-slate-400">
-              סה"כ בתקופה {formatDate(stats.from)} – {formatDate(stats.to)}
-            </div>
-            <div className="mt-1 flex items-center justify-center gap-6">
-              <div>
-                <div className="text-[11px] text-slate-400">הוצאות</div>
-                <div className="text-lg font-bold">{formatAgorot(stats.totals.charge)}</div>
-              </div>
-              <div>
-                <div className="text-[11px] text-slate-400">זיכויים</div>
-                <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
-                  {formatAgorot(stats.totals.credit)}
-                </div>
-              </div>
-            </div>
-          </section>
         </>
       ) : null}
     </div>
@@ -179,8 +180,8 @@ export default function Stats() {
 
 function ForecastCell({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' }) {
   return (
-    <div className="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-800/60">
-      <div className="text-[11px] text-slate-400">{label}</div>
+    <div className="rounded-xl bg-muted px-2 py-2">
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div
         className={`mt-0.5 text-sm font-bold ${
           tone === 'good'
@@ -202,15 +203,10 @@ function DeltaLine({ current, previous }: { current: number; previous: number })
   const pct = Math.round((diff / Math.abs(previous)) * 100);
   const better = diff <= 0;
   return (
-    <div
-      className={`mt-2 rounded-xl px-3 py-2 text-center text-xs font-semibold ${
-        better
-          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
-      }`}
-    >
-      {better ? '📉' : '📈'} {Math.abs(pct)}% {better ? 'פחות' : 'יותר'} מתקופה קודמת
-    </div>
+    <Badge variant={better ? 'success' : 'danger'}>
+      {better ? <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" /> : <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />}
+      {Math.abs(pct)}% {better ? 'פחות' : 'יותר'} מקודמת
+    </Badge>
   );
 }
 
@@ -259,12 +255,12 @@ function CumulativeSection({ stats }: { stats: StatsResponse }) {
     .join(' ');
 
   return (
-    <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-      <div className="mb-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
+    <Card>
+      <div className="mb-1 text-sm font-semibold text-muted-foreground">
         תקציב מצטבר: מתוכנן מול בפועל
       </div>
-      <div className="mb-2 flex gap-4 text-[11px] text-slate-400">
-        <span>— סרגל חותך = תוכנן</span>
+      <div className="mb-2 flex gap-4 text-xs text-muted-foreground">
+        <span>— מקווקו = מתוכנן</span>
         <span className="text-indigo-500">— קו רציף = בפועל</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="גרף תקציב מצטבר">
@@ -277,11 +273,11 @@ function CumulativeSection({ stats }: { stats: StatsResponse }) {
           <circle cx={x(todayIdx)} cy={y(actual[todayIdx] as number)} r="3.5" fill="#6366f1" />
         )}
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+      <div dir="ltr" className="mt-1 flex justify-between text-xs text-muted-foreground">
         <span>{formatDate(budget.startDate)}</span>
         <span>{formatDate(budget.endDate)}</span>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -298,8 +294,8 @@ function DailyBarsSection({ stats }: { stats: StatsResponse }) {
   const barW = Math.max(3, slot * 0.62);
 
   return (
-    <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-      <div className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">הוצאה יומית</div>
+    <Card>
+      <div className="mb-2 text-sm font-semibold text-muted-foreground">הוצאה יומית</div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="גרף הוצאות יומיות">
         <line x1={PAD} y1={H / 2} x2={W - PAD} y2={H / 2} stroke="#cbd5e1" strokeWidth="1" />
         {values.map((v, i) => {
@@ -324,40 +320,54 @@ function DailyBarsSection({ stats }: { stats: StatsResponse }) {
           );
         })}
       </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-400">
+      <div dir="ltr" className="mt-1 flex justify-between text-xs text-muted-foreground">
         <span>{formatDate(stats.byDay[0].date)}</span>
         <span>{formatDate(stats.byDay[stats.byDay.length - 1].date)}</span>
       </div>
-    </section>
+    </Card>
   );
 }
+
+const BAR_COLORS = ['#4f46e5', '#059669', '#f59e0b', '#e11d48', '#0ea5e9', '#8b5cf6', '#14b8a6', '#f97316'];
 
 function BarList({ title, rows }: { title: string; rows: Array<{ key: string; label: string; total: number }> }) {
   const visible = rows.filter((r) => r.total !== 0);
   if (visible.length === 0) return null;
-  const max = Math.max(...visible.map((r) => r.total));
+  const max = Math.max(...visible.map((r) => Math.abs(r.total)));
+  const sumAbs = visible.reduce((acc, r) => acc + Math.abs(r.total), 0) || 1;
   return (
-    <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-      <div className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">{title}</div>
-      <div className="flex flex-col gap-2">
-        {visible.map((r) => (
-          <div key={r.key} className="flex items-center gap-2">
-            <div className="w-28 shrink-0 truncate text-xs">{r.label}</div>
-            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <div
-                className="h-full rounded-full bg-indigo-500"
-                style={{ width: `${Math.max(3, Math.round((r.total / max) * 100))}%` }}
+    <Card>
+      <div className="mb-2 text-sm font-semibold text-muted-foreground">{title}</div>
+      <div className="flex flex-col gap-2.5">
+        {visible.map((r, i) => (
+          <div key={r.key}>
+            <div className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                style={{ backgroundColor: BAR_COLORS[i % BAR_COLORS.length] }}
+                aria-hidden="true"
               />
+              <span className="min-w-0 flex-1 truncate text-sm">{r.label}</span>
+              <span className="text-xs text-muted-foreground">
+                {Math.round((Math.abs(r.total) / sumAbs) * 100)}%
+              </span>
+              <span className="shrink-0 text-sm font-semibold" style={{ direction: 'ltr' }}>
+                {formatAgorot(r.total)}
+              </span>
             </div>
-            <div className="w-20 shrink-0 text-left text-xs font-semibold" style={{ direction: 'ltr' }}>
-              {formatAgorot(r.total)}
+            <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${Math.max(3, Math.round((Math.abs(r.total) / max) * 100))}%`,
+                  backgroundColor: BAR_COLORS[i % BAR_COLORS.length],
+                }}
+              />
             </div>
           </div>
         ))}
       </div>
-    </section>
+    </Card>
   );
 }
 
-const dateCls =
-  'rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300';

@@ -3,8 +3,14 @@ import { api } from '../api';
 import { useApp } from '../App';
 import UserBadge from './UserBadge';
 import { israelDateOf } from '../lib/dates';
-import { formatAgorot, formatAgorotSigned, formatDate, formatPeriod, formatTime } from '../lib/format';
+import { formatAgorot, formatAgorotSigned, formatDate, formatDateTime, } from '../lib/format';
 import type { ExpenseRow, RecentTransaction, StatsRow } from '../types';
+import { Card, CardTitle } from './ui/card';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Progress } from './ui/progress';
+import { Check, Plus, Repeat, Wallet } from 'lucide-react';
+import type { RecurringRule } from '../types';
 
 /** ממיר שורת עסקה אחרונה לצורה המלאה כדי לפתוח עריכה */
 function toExpenseRow(tx: RecentTransaction): ExpenseRow {
@@ -25,15 +31,21 @@ function toExpenseRow(tx: RecentTransaction): ExpenseRow {
     categoryId: tx.categoryId,
     categoryName: tx.categoryName,
     categoryEmoji: tx.categoryEmoji,
+    recurringRuleId: tx.recurringRuleId ?? null,
   };
 }
 
 export default function Dashboard() {
-  const { state, userId, setUserId, openAdd } = useApp();
+  const { state, userId, setUserId, openAdd, setTab } = useApp();
   const [split, setSplit] = useState<StatsRow[]>([]);
 
   const budget = state?.budget ?? null;
   const s = budget?.state;
+  const [upcoming, setUpcoming] = useState<RecurringRule[]>([]);
+
+  useEffect(() => {
+    api.recurring().then((r) => setUpcoming(r.rules.filter((x) => x.active && x.nextOccurrence).slice(0, 3))).catch(() => {});
+  }, []);
 
   // פילוח לפי משתמש בתקופת התקציב (עד היום)
   useEffect(() => {
@@ -56,163 +68,191 @@ export default function Dashboard() {
   if (!budget || !s) {
     return (
       <div className="mt-16 flex flex-col items-center gap-4 text-center">
-        <div className="text-5xl">💸</div>
+        <Wallet className="h-12 w-12 text-muted-foreground" aria-hidden="true" />
         <div className="text-lg font-semibold">עוד לא הוגדר תקציב</div>
-        <div className="max-w-60 text-sm text-slate-500">
+        <div className="max-w-60 text-sm text-muted-foreground">
           הגדירו סכום תקופה ותאריך התחלה במסך ההגדרות כדי להתחיל לעקוב אחרי התקציב היומי
         </div>
-        <OpenSettingsButton />
+        <Button onClick={() => setTab('settings')}>הגדרת תקציב</Button>
       </div>
     );
   }
 
   const positive = s.availableAgorot >= 0;
   const elapsedPct = Math.round((s.elapsedDays / s.totalDays) * 100);
+  const spentPct = Math.min(100, Math.round((s.spentAgorot / Math.max(1, s.totalAgorot)) * 100));
+  const remaining = s.totalAgorot - s.spentAgorot;
+  // פס אחד: נוצל מול צפוי לפי הזמן שחלף – לא שני פסים שונים באותו מראה
+  const onTrack = s.spentAgorot <= (s.totalAgorot * s.elapsedDays) / s.totalDays;
+  const showSplit = split.length > 1 && (state?.users.length ?? 0) > 1;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* בורר משתמש */}
-      <div className="flex items-center justify-between">
-        <div className="flex gap-1.5">
+      {/* בורר משתמש + תאריך */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-1.5" role="group" aria-label="בחירת משתמש">
           {state?.users.map((u) => (
             <button
               key={u.id}
               onClick={() => setUserId(u.id)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
-                userId === u.id
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300'
+              aria-pressed={userId === u.id}
+              className={`min-h-11 rounded-full px-4 text-sm font-medium transition ${
+                userId === u.id ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground shadow-sm'
               }`}
             >
               {u.name}
             </button>
           ))}
         </div>
-        <div className="text-xs text-slate-400">{formatDate(state!.today)}</div>
+        <div className="text-xs text-muted-foreground">{formatDate(state!.today)}</div>
       </div>
 
       {/* הכרטיס הגדול – התקציב הזמין */}
-      <section className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-900">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-medium text-slate-500 dark:text-slate-400">זמין היום</div>
-          <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-            יום {s.elapsedDays} מתוך {s.totalDays}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>זמין היום</CardTitle>
+          <div className="flex items-center gap-2">
+            <Badge variant={positive ? 'success' : 'danger'}>
+              {positive ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+              {positive ? 'בתקציב' : 'חריגה'}
+            </Badge>
+            <Badge variant="muted">
+              יום {s.elapsedDays} מתוך {s.totalDays}
+            </Badge>
           </div>
         </div>
         <div
-          className={`mt-1 text-5xl font-bold tracking-tight ${
+          className={`num mt-1 text-5xl font-bold tracking-tight ${
             positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
           }`}
         >
           {formatAgorot(s.availableAgorot)}
         </div>
 
-        {/* פס התקדמות של התקופה */}
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-          <div
-            className={`h-full rounded-full ${positive ? 'bg-emerald-500' : 'bg-rose-500'}`}
-            style={{ width: `${Math.min(100, elapsedPct)}%` }}
+        {/* פס מסלול אחד: מיקום התקופה (סימן) מול אחוז הניצול בפועל */}
+        <div className="relative mt-5">
+          <Progress
+            value={spentPct}
+            label="אחוז התקציב שנוצל"
+            barClassName={onTrack ? 'bg-emerald-500' : 'bg-amber-500'}
+          />
+          <span
+            className="absolute -top-1 h-4 w-0.5 rounded bg-foreground"
+            style={{ insetInlineStart: `calc(${elapsedPct}% - 2px)` }}
+            title={`חלפו ${elapsedPct}% מהתקופה`}
+            aria-hidden="true"
           />
         </div>
-        <div className="mt-1.5 text-[11px] text-slate-400">
-          {formatPeriod(budget.startDate, budget.endDate)}
+        <div className="mt-2 flex flex-wrap justify-between gap-1 text-xs text-muted-foreground">
+          <span>
+            חלפו {elapsedPct}% מהתקופה · נוצלו {spentPct}% מהתקציב
+          </span>
+          <span>{onTrack ? 'בתוך המסלול ✓' : 'מעל המסלול – שווה להאט'}</span>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <MiniStat label="תקציב יומי" value={formatAgorot(s.dailyBaseAgorot)} />
-          <MiniStat label="נוצף היום" value={formatAgorot(Math.max(0, s.spentTodayAgorot))} />
+          <MiniStat label="נוצל היום" value={formatAgorot(Math.max(0, s.spentTodayAgorot))} />
           <MiniStat label={s.daysLeft > 0 ? 'ימים נותרו' : 'סיום התקופה'} value={String(s.daysLeft)} />
         </div>
 
+        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-1 border-t border-border pt-3 text-sm">
+          <span className="text-muted-foreground">
+            בסוף התקופה נשארו <b className="num text-foreground">{formatAgorot(remaining)}</b> מתוך{' '}
+            <span className="num">{formatAgorot(s.totalAgorot)}</span>
+          </span>
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <span dir="ltr">{formatDate(budget.startDate)}</span>
+            <span aria-hidden="true">–</span>
+            <span dir="ltr">{formatDate(budget.endDate)}</span>
+          </span>
+        </div>
+
         {s.carriedAgorot !== 0 && (
-          <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+          <div className="mt-3 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
             יתרה שנדחפה מסוף היום הקודם:{' '}
-            <b className={s.carriedAgorot < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>
+            <b
+              className={
+                s.carriedAgorot < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
+              }
+            >
               {formatAgorot(s.carriedAgorot)}
             </b>
           </div>
         )}
-      </section>
+      </Card>
 
-      {/* יתרה כוללת מתקופת התקציב */}
-      <section className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-900">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-medium text-slate-500 dark:text-slate-400">
-            יתרה בסוף התקופה
-          </div>
-          <div className="text-[11px] text-slate-400">{formatPeriod(budget.startDate, budget.endDate)}</div>
-        </div>
-        {(() => {
-          const remaining = s.totalAgorot - s.spentAgorot;
-          const ok = remaining >= 0;
-          const spentPct = Math.min(100, Math.max(0, Math.round((s.spentAgorot / Math.max(1, s.totalAgorot)) * 100)));
-          return (
-            <>
+      {/* פילוח לפי מי – פס מוערם אחד במקום שורה נפרדת לכל אחד */}
+      {showSplit && (
+        <Card>
+          <CardTitle className="mb-3">הוצאות לפי מי</CardTitle>
+          <div className="flex h-3 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            {split.map((row, i) => (
               <div
-                className={`mt-1 text-3xl font-bold tracking-tight ${
-                  ok ? 'text-slate-800 dark:text-slate-100' : 'text-rose-600 dark:text-rose-400'
-                }`}
-              >
-                {formatAgorot(remaining)}
-              </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div
-                  className={`h-full rounded-full ${spentPct < 85 ? 'bg-indigo-500' : spentPct < 100 ? 'bg-amber-500' : 'bg-rose-500'}`}
-                  style={{ width: `${spentPct}%` }}
-                />
-              </div>
-              <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
-                <span>
-                  נוצלו {formatAgorot(s.spentAgorot)} ({spentPct}%)
-                </span>
-                <span>מתוך {formatAgorot(s.totalAgorot)}</span>
-              </div>
-            </>
-          );
-        })()}
-      </section>
-      {split.length > 0 && (
-        <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-          <div className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">הוצאות לפי מי</div>
-          <div className="flex flex-col gap-2">
-            {split.map((row) => {
-              const total = s.spentAgorot || 1;
-              const pct = Math.max(2, Math.round((row.total / Math.abs(total || 1)) * 100));
-              return (
-                <div key={row.userId ?? 'x'} className="flex items-center gap-3">
-                  <div className="w-14 text-sm font-medium">{row.name ?? 'לא צוין'}</div>
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div className="h-full rounded-full bg-indigo-500" style={{ width: `${Math.min(100, pct)}%` }} />
-                  </div>
-                  <div className="w-20 text-left text-sm font-semibold" style={{ direction: 'ltr' }}>
-                    {formatAgorot(row.total)}
-                  </div>
-                </div>
-              );
-            })}
+                key={row.userId ?? 'x'}
+                className="h-full"
+                style={{
+                  width: `${Math.max(2, Math.round((row.total / Math.max(1, s.spentAgorot)) * 100))}%`,
+                  backgroundColor: ['#4f46e5', '#059669', '#f59e0b', '#e11d48', '#0ea5e9'][i % 5],
+                }}
+              />
+            ))}
           </div>
-        </section>
+          <ul className="mt-3 flex flex-col gap-1.5">
+            {split.map((row) => (
+              <li key={row.userId ?? 'x'} className="flex items-center justify-between text-sm">
+                <span>{row.name ?? 'לא צוין'}</span>
+                <span className="num font-semibold">{formatAgorot(row.total)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* הוראות קבע קרובות */}
+      {upcoming.length > 0 && (
+        <Card>
+          <div className="mb-2 flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Repeat className="h-4 w-4" aria-hidden="true" /> הוראות קבע קרובות
+            </CardTitle>
+            <Button variant="ghost" size="sm" onClick={() => setTab('recurring')}>
+              ניהול
+            </Button>
+          </div>
+          <ul className="divide-y divide-border">
+            {upcoming.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                <span className="min-w-0 truncate font-medium">{r.merchant}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{formatDate(r.nextOccurrence!)}</span>
+                <span className={`num shrink-0 font-semibold ${r.type === 'credit' ? 'text-emerald-600 dark:text-emerald-400' : ''}`} style={{ direction: 'ltr' }}>
+                  {r.type === 'credit' ? formatAgorotSigned(r.amountAgorot) : formatAgorot(r.amountAgorot)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
 
       {/* עסקאות אחרונות */}
-      <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
-        <div className="mb-1 flex items-center justify-between">
-          <div className="text-sm font-semibold text-slate-500 dark:text-slate-400">עסקאות אחרונות</div>
-          <button onClick={() => openAdd(null)} className="text-sm font-medium text-indigo-600 dark:text-indigo-400">
-            + הוספה ידנית
-          </button>
+      <Card>
+        <div className="mb-2 flex items-center justify-between">
+          <CardTitle>עסקאות אחרונות</CardTitle>
+          <Button variant="ghost" size="sm" onClick={() => openAdd(null)}>
+            <Plus className="h-4 w-4" aria-hidden="true" /> הוספה
+          </Button>
         </div>
         {state?.recentTransactions.length === 0 && (
-          <div className="py-6 text-center text-sm text-slate-400">אין עדיין עסקאות</div>
+          <div className="py-6 text-center text-sm text-muted-foreground">אין עדיין עסקאות</div>
         )}
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        <ul className="divide-y divide-border">
           {state?.recentTransactions.map((tx) => (
             <li key={tx.id}>
               <button
-                className="flex w-full items-center gap-3 py-2.5 text-right active:bg-slate-50 dark:active:bg-slate-800/50"
+                className="flex w-full items-center gap-3 py-3 text-right active:bg-muted/60"
                 onClick={() => openAdd(toExpenseRow(tx))}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-lg dark:bg-slate-800">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-lg">
                   {tx.categoryEmoji ?? '🧾'}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -220,13 +260,16 @@ export default function Dashboard() {
                     <span className="truncate text-sm font-medium">{tx.merchant}</span>
                     <UserBadge name={tx.user} />
                   </span>
-                  <span className="block text-[11px] text-slate-400">
-                    {formatTime(tx.occurredAt)}
+                  <span className="block text-xs leading-snug text-muted-foreground">
+                    {formatDateTime(tx.occurredAt)}
+                    {tx.categoryName ? ` · ${tx.categoryName}` : ''}
+                    {tx.paymentMethod ? ` · ${tx.paymentMethod}` : ''}
                     {tx.source === 'apple_pay' ? ' · אוטומטי' : ''}
+                    {tx.recurringRuleId ? ' · 🔁 הוראת קבע' : ''}
                   </span>
                 </span>
                 <span
-                  className={`shrink-0 text-sm font-semibold ${
+                  className={`num shrink-0 text-sm font-semibold ${
                     tx.type === 'credit' ? 'text-emerald-600 dark:text-emerald-400' : ''
                   }`}
                   style={{ direction: 'ltr' }}
@@ -237,28 +280,16 @@ export default function Dashboard() {
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
     </div>
   );
 }
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-800/60">
-      <div className="text-[11px] text-slate-400">{label}</div>
-      <div className="mt-0.5 text-sm font-bold">{value}</div>
+    <div className="rounded-xl bg-muted px-2 py-2">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="num mt-0.5 text-sm font-bold">{value}</div>
     </div>
-  );
-}
-
-function OpenSettingsButton() {
-  const { setTab } = useApp();
-  return (
-    <button
-      onClick={() => setTab('settings')}
-      className="rounded-xl bg-indigo-600 px-5 py-2.5 font-medium text-white active:scale-95"
-    >
-      הגדרת תקציב
-    </button>
   );
 }

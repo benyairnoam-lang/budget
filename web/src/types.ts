@@ -55,6 +55,7 @@ export interface RecentTransaction {
   notes: string | null;
   user: string | null;
   userId: string | null;
+  recurringRuleId?: string | null;
   categoryId: number | null;
   categoryName: string | null;
   categoryEmoji: string | null;
@@ -81,6 +82,7 @@ export interface ExpenseRow {
   notes: string | null;
   externalEventId: string | null;
   userId: string | null;
+  recurringRuleId?: string | null;
   userName: string | null;
   categoryId: number | null;
   categoryName: string | null;
@@ -143,4 +145,26 @@ export interface StatsResponse {
 export interface BudgetResponse {
   current: BudgetInfo | null;
   history: BudgetHistoryRow[];
+}
+
+export interface RecurringRule {
+  id: string;
+  userId: string;
+  userName: string | null;
+  type: 'charge' | 'credit';
+  amountAgorot: number;
+  merchant: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  categoryEmoji: string | null;
+  paymentMethod: string | null;
+  frequency: 'weekly' | 'monthly';
+  weekday: number | null;
+  dayOfMonth: number | null;
+  startDate: string;
+  endDate: string | null;
+  active: boolean;
+  nextOccurrence: string | null;
+  isEnded: boolean;
+  lastGeneratedDate: string | null;
 }

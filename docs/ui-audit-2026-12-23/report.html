@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דוח שיפור UI + התקנה, Shortcut ו־Bit — Budget PWA</title>
+<style>
+:root{
+  --bg:#0f172a; --bg2:#1e293b; --card:#ffffff; --card-d:#111c2e; --ink:#0f172a;
+  --muted:#64748b; --muted-d:#94a3b8; --line:#e2e8f0; --line-d:#263449;
+  --indigo:#4f46e5; --indigo-d:#818cf8; --emerald:#059669; --rose:#e11d48;
+  --amber:#d97706; --radius:20px; --tap:44px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Hebrew",sans-serif;background:var(--bg);color:#e2e8f0;line-height:1.65}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+header.hero{padding:56px 0 32px;border-bottom:1px solid var(--line-d)}
+.eyebrow{color:var(--indigo-d);font-weight:700;letter-spacing:.08em;font-size:13px}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.15;margin:12px 0 10px;color:#fff}
+.lead{color:#cbd5e1;max-width:760px;font-size:18px}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:28px}
+.verdict div{background:var(--bg2);border:1px solid var(--line-d);border-radius:16px;padding:16px}
+.verdict b{color:#fff;font-size:22px;display:block}
+.verdict span{color:var(--muted-d);font-size:13px}
+h2{color:#fff;font-size:28px;margin:52px 0 6px;border-inline-start:6px solid var(--indigo);padding-inline-start:12px}
+h3{color:#fff;font-size:20px;margin:30px 0 8px}
+p,li{color:#cbd5e1}
+.card{background:var(--card-d);border:1px solid var(--line-d);border-radius:var(--radius);padding:22px;margin:16px 0}
+.light{background:#fff;color:#0f172a}
+.light p,.light li{color:#334155}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;overflow-x:auto;display:block}
+th,td{border:1px solid var(--line-d);padding:9px 11px;text-align:start;vertical-align:top}
+th{background:#1e293b;color:#fff}
+.light th{background:#eef2ff;color:#1e293b}
+code,pre{direction:ltr;text-align:left;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+pre{background:#0b1220;border:1px solid var(--line-d);border-radius:12px;padding:16px;overflow:auto;color:#a5f3fc}
+code{background:#1e293b;color:#e0e7ff;padding:1px 6px;border-radius:6px}
+.light code{background:#eef2ff;color:#3730a3}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.p0{background:#fecdd3;color:#881337}.p1{background:#fde68a;color:#78350f}.p2{background:#bfdbfe;color:#1e3a8a}
+.ok{background:#a7f3d0;color:#064e3b}.warn{background:#fde68a;color:#78350f}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;margin:20px 0}
+.phone{background:#020617;border:6px solid #334155;border-radius:36px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.phone img{display:block;width:100%;height:auto}
+.phone figcaption{background:#1e293b;color:#e2e8f0;padding:10px 14px;font-size:13px}
+.demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.demo article{background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:18px;color:#0f172a}
+.demo article h4{margin:0 0 6px}
+.demo article p{font-size:13px;color:#475569;margin:6px 0 0}
+.btn{display:inline-block;border-radius:14px;padding:0 20px;min-height:44px;line-height:44px;font-weight:700;text-align:center}
+.btn-primary{background:#4f46e5;color:#fff}
+.btn-ghost{background:#f1f5f9;color:#334155}
+.chip{display:inline-block;min-height:44px;line-height:44px;padding:0 16px;border-radius:999px;background:#f1f5f9;font-weight:600}
+.chip.on{background:#4f46e5;color:#fff}
+.bar{height:12px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.bar i{display:block;height:100%;width:38%;background:#059669}
+.note{border-inline-start:4px solid var(--amber);background:#1e293b;padding:14px 16px;border-radius:12px;margin:14px 0;color:#fde68a}
+.note p{color:#fde68a}
+footer{color:#94a3b8;font-size:13px;margin-top:60px;border-top:1px solid var(--line-d);padding-top:16px}
+a{color:#a5b4fc}
+.small{font-size:13px}
+</style>
+</head>
+<body><div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">BUDGET PWA · UI AUDIT + RESEARCH · 23.12.2026 · LOCAL ONLY</div>
+  <h1>דוח ממצאים: שיפור ממשק, התקנה פשוטה, Shortcut חדש ו־Bit</h1>
+  <p class="lead">בדיקה מקומית של האפליקציה שהותקנה ב־<code dir="ltr">~/dev/budget</code> מול עקרונות HCI מקורס מנשקי אדם־מחשב (MCP של Seamester), לצד מחקר מקביל של agent שני על התקנה, מפתח אוטומטי, אוטומציות iOS 27 ותמיכת Bit. <b>לא שונו קוד UI</b> — הדוח מזהה אזורי שדרוג ומציע תוכנית. כל המספרים נמדדו, לא מומצאו.</p>
+  <div class="verdict">
+    <div><b>7</b><span>צילומי מסך · viewport 390×844 (נייד) + שולחן עבודה + מצב כהה</span></div>
+    <div><b>12</b><span>ממצאי UI — 3 חומרה P0, 6 P1, 3 P2</span></div>
+    <div><b>68310</b><span>קורס HCI דרך MCP — 6 שאילתות, היטים עם שם קובץ ועמוד</span></div>
+    <div><b>HTTPS ✓</b><span>הגרסה החיה <code dir="ltr">budget.budget-nir.workers.dev</code> מאומתת (200)</span></div>
+  </div>
+  <p class="note"><b>חשוב:</b> נתוני ההדגמה הוזרקו ל־D1 <b>מקומי בלבד</b> (2 משתמשים, תקציב ₪6,000, 9 עסקאות). עסקאות מ־19–22.12 נמצאות <b>לפני</b> תחילת התקופה (23.12), ולכן הסטטיסטיקות והתקציב מציגים נכון רק את יום 23.12 — זה התנהגות צפויה, לא באג. מפתחות ה־seed המקומיים נמחקו מהדיסק; המפתחות לא מופיעים בדוח.</p>
+</header>
+
+<h2>1 · מתודולוגיה</h2>
+<div class="card">
+  <ul>
+    <li><b>MCP:</b> שרת stdio <code dir="ltr">seamester-chatgpt-mcp/server.py</code> — כלי <code dir="ltr">search_course</code> על קורס <code dir="ltr">human-computer-interfaces</code> (ID 68310). הגשר HTTP על :18798 דורש OAuth (401 ללא התחברות — צפוי), ולכן ה־stdio נקרא ישירות בפרוטוקול JSON-RPC. 6 שאילתות: heuristics, golden rules, feedback/שגיאות, נגישות/מגע, recognition over recall, RTL/PWA.</li>
+    <li><b>הרצה מקומית:</b> <code dir="ltr">wrangler dev</code> (:8787) + Vite (:5173, proxy ל־/api). לאחר החלפת ה־database_id ה־D1 המקומי אופס — הורץ מחדש <code dir="ltr">db:migrate:local</code>. נבדק <code dir="ltr">/api/state</code> ו־<code dir="ltr">/api/stats</code> ישירות.</li>
+    <li><b>צילומים ומדידות:</b> Playwright + Chromium, viewport נייד 390×844, DPR 2, locale he-IL. ליד כל צילום נמדדו: גובה/רוחב, גלילה אופקית, כפתורים עם מטרת מגע &lt;40px, טווח גדלי גופן. הממצאים כמותיים (למשל: בהגדרות 7 מטרות קטנות).</li>
+    <li><b>מחקר מקביל:</b> agent שני (קריאה בלבד, ללא פריסה) — ראו סעיף 6. כל טענה מסומנת High/Medium/Low/Unverified.</li>
+  </ul>
+</div>
+
+<h2>2 · עקרונות HCI מה־MCP — ומה הם אומרים על האפליקציה</h2>
+<table>
+  <tr><th>עקרון</th><th>מקור בקורס (קובץ · עמוד)</th><th>מה נאמר</th><th>יישום ב־Budget</th></tr>
+  <tr><td>Visibility of system status</td><td><code dir="ltr">nielsen 1994-2020…pdf</code> · עמ׳ 0–1</td><td>להודיע למשתמש מה קורה, במשוב מתאים ובזמן סביר; לבנות אמון</td><td>חלקית: “טוען…” טקסט בלבד, ללא skeleton/מצב ריק מודרך. שיפור: <code dir="ltr">F8</code></td></tr>
+  <tr><td>Aesthetic &amp; minimalist design</td><td>אותו · עמ׳ 7</td><td>למקד תוכן ועיצוב בתמצית; לא להסיח את הדעת</td><td>טוב יחסית: כרטיסים נקיים. אבל Settings: 6 סקציות בגלילה אחת של 2,279px — <code dir="ltr">F9</code></td></tr>
+  <tr><td>Flexibility / accelerators</td><td>אותו · עמ׳ 6</td><td>לאפשר התאמה לפעולות תכופות, קיצורים</td><td>ה־“+” הגדול ב־BottomNav טוב; אין קיצורי סכומים/בתי־עסק אחרונים בטופס ההוספה — <code dir="ltr">F6</code></td></tr>
+  <tr><td>Help users recognize, diagnose &amp; recover from errors</td><td>אותו · עמ׳ 8</td><td>שפה מובנת, פתרון מיידי; עדיף למנוע שגיאות</td><td>אזהרת כפילות לפני שמירה — דוגמה מצוינת. לעומת זאת: <code dir="ltr">window.confirm/prompt</code> (5 מקומות) — <code dir="ltr">F7</code></td></tr>
+  <tr><td>Recognition over recall</td><td><code dir="ltr">Class 4b_cognitive system 2</code> · עמ׳ 12</td><td>קל יותר לזהות מידע בסביבה מאשר לדלות מהזיכרון</td><td>קטגוריה = select ✓. אמצעי תשלום = טקסט חופשי ✗ (“Apple Pay” / “Apple · Pay” / “כרטיס אשראי”) — <code dir="ltr">F6</code></td></tr>
+  <tr><td>צמצום שגיאות: איתור–אזהרה/הגבלה–התאוששות</td><td><code dir="ltr">class 06-usability-summary-2027</code> · עמ׳ 11</td><td>טעות (אי־ידע) ומעידה (חוסר תשומת לב) — דרכי צמצום שונות</td><td>אימות סכום/שם רק לאחר ניסיון שמירה; אין משוב מיידי בשדות — <code dir="ltr">F5</code></td></tr>
+  <tr><td>נגישות: מטרות מגע ומרווחים</td><td><code dir="ltr">המדריך להגברת השימוש בכלים דיגיטליים</code> · עמ׳ 16, 47</td><td>מרווח בין מקשים, אובייקטים גדולים, תנועות קצרות שאינן מחייבות דיוק</td><td><b>הממצא הכבד ביותר:</b> כפתורי מפתח/מחיקה בגובה 20–28px — <code dir="ltr">F1</code></td></tr>
+</table>
+
+<h2>3 · צילומי מסך — המצב הנוכחי (מקומי)</h2>
+<div class="phones">
+  <figure class="phone"><img src="01-home.png" alt="מסך בית"><figcaption><b>01 · בית</b> — כרטיס “זמין היום”, יתרה לתקופה, פילוח לפי משתמש, עסקאות אחרונות. מטרות קטנות: 3. טקסט 10–11px בכמה מקומות.</figcaption></figure>
+  <figure class="phone"><img src="02-expenses.png" alt="עסקאות"><figcaption><b>02 · עסקאות</b> — חיפוש + 6 סינונים. שדות סינון בגובה 30–33px. תאריכים בממשק mm/dd/yyyy (לוקאל הדפדפן) בעוד שאר האפליקציה dd.mm.yyyy.</figcaption></figure>
+  <figure class="phone"><img src="03-stats.png" alt="סטטיסטיקות"><figcaption><b>03 · סטטיסטיקות</b> — תחזית, מצטבר מתוכנן מול בפועל, יומי, פילוחים. החץ בטווח התאריכים הוא → (שגוי ב־RTL). תחזית מבוססת יום אחד בלבד.</figcaption></figure>
+  <figure class="phone"><img src="04-settings.png" alt="הגדרות"><figcaption><b>04 · הגדרות</b> — 2,279px גלילה אחת. כפתורי “יצירת מפתח” ומחיקה: 24–28px. הודעת <code dir="ltr">budgetMsg</code> משותפת לכל הסקציות.</figcaption></figure>
+  <figure class="phone"><img src="05-add-expense.png" alt="הוספת הוצאה"><figcaption><b>05 · הוספת הוצאה</b> — גיליון תחתון, חיוב/זיכוי, קטגוריה כ־select. אמצעי תשלום טקסט חופשי; סכום בלי ₪ בשדה; כפתור סגירה × בגובה 24px.</figcaption></figure>
+  <figure class="phone"><img src="07-home-dark.png" alt="מצב כהה"><figcaption><b>07 · בית במצב כהה</b> — עיצוב כהה נקי ועקבי (slate-950/900). אותו מבנה, בלי שינויי מידע.</figcaption></figure>
+  <figure class="phone"><img src="06-home-desktop.png" alt="שולחן עבודה"><figcaption><b>06 · שולחן עבודה</b> — <code dir="ltr">max-w-lg</code> ממורכז; BottomNav נשאר תחתון. עובד, אך אין שימוש ברוחב — מסך רחב מיותר.</figcaption></figure>
+</div>
+
+<h2>4 · ממצאי UI — אזורי שדרוג</h2>
+<table>
+  <tr><th>ID</th><th>חומרה</th><th>ממצא (ראיה)</th><th>קובץ</th><th>תיקון מוצע</th></tr>
+  <tr><td>F1</td><td><span class="tag p0">P0</span></td><td><b>מטרות מגע קטנות מדי:</b> בהגדרות — יצירת מפתח 86×24px, מחיקה 29×20px; בבית — צ'יפי משתמשים 50×32px, “+ הוספה ידנית” 20px; בסינונים 30–33px; סגירת הגיליון × 24px. נמדד ב־Playwright (3–7 מטרות &lt;40px למסך).</td><td><code dir="ltr">Settings.tsx:377-391, 345-359 · Dashboard.tsx:78-88,201 · Expenses.tsx:72-115 · AddExpense.tsx:117</code></td><td>תקן <code dir="ltr">min-height:44px</code> לכל כפתור/צ'יפ/שדה; padding פנימי + <code dir="ltr">min-width</code> למחיקה. ראו דוגמה בסעיף 5.</td></tr>
+  <tr><td>F2</td><td><span class="tag p0">P0</span></td><td><b>טקסט משני 10–11px ו־slate-400:</b> תאריכי תקופה, תוויות MiniStat, פילוחים, “עריכה ›”. ניגודיות נמוכה על לבן/כהה; קשה במיוחד במסך שמש.</td><td>כ־25 מופעים של <code dir="ltr">text-[10px]/[11px]</code></td><td>רצפת טיפוגרפיה: מינימום 12px לגוף משני, slate-500/400 כהה בלבד; כותרות כרטיסים 15px.</td></tr>
+  <tr><td>F3</td><td><span class="tag p0">P0</span></td><td><b>קידוד בצבע בלבד:</b> חיובי/שלילי = ירוק/אדום בלבד; פעילות ב־BottomNav = צבע בלבד; תחזית good/bad = צבע בלבד. ללא אייקון/טקסט משלים.</td><td><code dir="ltr">Dashboard.tsx:103-105,160-162 · Stats.tsx:186-195 · BottomNav.tsx:36-41</code></td><td>הוסף סימן/תווית: +/−, ✓/!, נקודת פעילות ב־nav. כל מצב חייב להיות קריא גם ללא צבע.</td></tr>
+  <tr><td>F4</td><td><span class="tag p1">P1</span></td><td><b>RTL: חץ טווח תאריכים הפוך</b> (“→” במקום “←”); תאריכי <code dir="ltr">input[type=date]</code> בלוקאל הדפדפן (mm/dd/yyyy) בניגוד ל־dd.mm.yyyy בכל שאר האפליקציה.</td><td><code dir="ltr">Stats.tsx:53 · Expenses.tsx:102-115</code></td><td>חץ <code dir="ltr">←</code>; הוסף <code dir="ltr">lang="he"</code> ו־<code dir="ltr">dir</code> מתאים; או הצג תווית “מתאריך / עד תאריך” מעל כל שדה (כבר יש <code dir="ltr">aria-label</code>).</td></tr>
+  <tr><td>F5</td><td><span class="tag p1">P1</span></td><td><b>אימות רק לאחר שמירה:</b> שגיאת סכום/שם/משתמש מופיעה רק כבלוק אדום מעל כפתור השמירה. אין משוב מיידי, אין סימון שדה.</td><td><code dir="ltr">AddExpense.tsx:39-65,233-237</code></td><td>ולידציה מיידית לכל שדה (aria-invalid + הודעה מתחת לשדה); השאר את אזהרת הכפילות — היא דוגמה מצוינת.</td></tr>
+  <tr><td>F6</td><td><span class="tag p1">P1</span></td><td><b>אמצעי תשלום טקסט חופשי:</b> ערכים חופרים (“Apple Pay”, “כרטיס אשראי”, “Bit”, “הוראת קבע”) מפרקים את הפילוח ב־Stats. אין קיצורים לבתי־עסק/סכומים אחרונים.</td><td><code dir="ltr">AddExpense.tsx:177-184</code></td><td>select עם Apple Pay / Bit / אשראי / מזומן / אחר + שמירת ערך חופשי ב־“אחר”. צ'יפי “אחרונות” מתחת לשדה הסכום.</td></tr>
+  <tr><td>F7</td><td><span class="tag p1">P1</span></td><td><b>דיאלוגי מערכת:</b> <code dir="ltr">window.confirm</code> למחיקה/ביטול מפתח (5 מקומות) ו־<code dir="ltr">window.prompt</code> לשינוי קטגוריה — לא מעוצב, ללא “ביטול” ברור, ללא undo.</td><td><code dir="ltr">Settings.tsx:107,136,167,179 · AddExpense.tsx:98</code></td><td>רכיב אישור מותאם (כמו אזהרת הכפילות הקיימת) + “בוצע — בטל” (undo) ל־5 שניות למחיקה.</td></tr>
+  <tr><td>F8</td><td><span class="tag p1">P1</span></td><td><b>מצבי טעינה/ריק גנריים:</b> “טוען…” טקסט בלבד; ריק ב־Expenses ללא CTA; ריק ב־Stats ללא הסבר.</td><td><code dir="ltr">Expenses.tsx:133-137 · Stats.tsx:42-44,73-74 · App.tsx:128-131</code></td><td>Skeleton cards; ריק עם פעולה: “עדיין אין עסקאות — הוסיפו את הראשונה” + כפתור.</td></tr>
+  <tr><td>F9</td><td><span class="tag p1">P1</span></td><td><b>Settings: גלילה אחת 2,279px, הודעה משותפת:</b> <code dir="ltr">budgetMsg</code> אחד לכל הסקציות (שגיאת משתמש מופיעה מתחת לטופס התקציב). שני טופסי תקציב זהים מבלבלים.</td><td><code dir="ltr">Settings.tsx:17,251,364-437</code></td><td>ניווט צדדי/עוגנים (תקציב · משתמשים · קטגוריות · ייצוא); הודעה לכל סקציה; איחוד טופסי תקציב למצב אחד עם כפתור “תקופה חדשה”.</td></tr>
+  <tr><td>F10</td><td><span class="tag p2">P2</span></td><td><b>שני פסי התקדמות דומים, משמעות שונה:</b> בבית — פס התקופה (חלפו) ופס הוצאה (נוצלו) באותו מראה. סיכון לבלבול.</td><td><code dir="ltr">Dashboard.tsx:111-119,158-163</code></td><td>פס התקופה: רקע בלבד/נקודות ימים; פס הוצאה: צבע סמנטי + % בטקסט.</td></tr>
+  <tr><td>F11</td><td><span class="tag p2">P2</span></td><td><b>שולחן עבודה ריק:</b> <code dir="ltr">max-w-lg</code> בלבד; ב־1280px המסך ריק בצדדים.</td><td><code dir="ltr">App.tsx:149</code></td><td>מעל 768px: שני עמודות (בית + עסקאות אחרונות) או רוחב 960px.</td></tr>
+  <tr><td>F12</td><td><span class="tag p2">P2</span></td><td><b>גרפים ללא אגדות/ערכים:</b> BarList — כל הפסים אינדיגו, ללא % וערך חלק; DailyBars — רק <code dir="ltr">&lt;title&gt;</code> (לא נגיש לגעת).</td><td><code dir="ltr">Stats.tsx:335-360,289-333</code></td><td>צבע לפי קטגוריה (מהאמוג׳י/פלטה), % לצד כל ערך, טבלה חלופית נגישה.</td></tr>
+</table>
+<p class="small"><b>ממצא נתוני (לא UI, נמצא בבדיקה):</b> פילוחי <code dir="ltr">byCategory/byUser/byPayment/bySource</code> בשרת סוכמים <code dir="ltr">sum(amount_agorot)</code> גולמי — זיכוי נחשב הוצאה בפילוחים, בניגוד ל־<code dir="ltr">byDay</code> שמפריד. <code dir="ltr">worker/src/index.ts:718-757</code>. התחזית ב־Stats מבוססת <code dir="ltr">elapsedDays</code> (יום אחד בדוגמה: ממוצע ₪270.50 → צפי ₪4,869) — יש להציג אזהרת “מבוסס על יום אחד” עד יום 3–4.</p>
+
+<h2>5 · סגנונות עיצוב מוכנים — עם דוגמה חיה ומה כל אחד תומך</h2>
+<p>הטוקנים למטה שומרים את זהות האפליקציה הקיימת (indigo/slate/emerald/rose, כרטיסים <code dir="ltr">rounded-3xl</code>) ומוסיפים את מה שחסר: רצפת מגע, רצפת טיפוגרפיה, סמנטיקה עם אייקון+טקסט. כל דוגמה חיה תומכת ב־RTL, light/dark, ונייד.</p>
+
+<div class="card light">
+  <h3>טוקנים מוכנים להעתקה — <code dir="ltr">styles.css</code> (הרחבה, לא החלפה)</h3>
+<pre>/* Budget design tokens — audit 2026-12-23 */
+@theme {
+  --tap-min: 44px;            /* F1: כל כפתור/צ'יפ/שדה */
+  --text-min: 12px;           /* F2: רצפת גופן משני */
+  --radius-card: 24px;        /* rounded-3xl הקיים */
+  --radius-control: 14px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, "Noto Sans Hebrew", sans-serif;
+}
+:root {
+  --ink: #0f172a; --muted: #475569; /* לא slate-400 על לבן */
+  --bg: #f1f5f9; --card: #ffffff; --line: #e2e8f0;
+  --primary: #4f46e5; --primary-ink: #ffffff;
+  --good: #059669; --bad: #e11d48; --warn: #d97706;
+}
+.dark { --ink: #f1f5f9; --muted: #94a3b8; --bg: #020617; --card: #111c2e; --line: #263449; }
+.tap { min-height: var(--tap-min); display: inline-flex; align-items: center; gap: 8px; }
+.small { font-size: max(12px, .75rem); color: var(--muted); }  /* F2 */
+.state { display: inline-flex; gap: 6px; align-items: center; } /* F3: אייקון + טקסט, לא צבע בלבד */</pre>
+  <p class="small"><b>תומך ב:</b> Tailwind v4 (<code dir="ltr">@theme</code> כפי שנמצא ב־styles.css), מצב כהה קיים, RTL. החלפה ישירה של <code dir="ltr">text-[11px]</code> ב־<code dir="ltr">.small</code> ו־<code dir="ltr">py-1.5</code> ב־<code dir="ltr">.tap</code>.</p>
+</div>
+
+<div class="demo">
+  <article><h4>כפתור ראשי / משני</h4>
+    <span class="btn btn-primary">הוספת עסקה</span> <span class="btn btn-ghost">ביטול</span>
+    <p><b>תומך ב:</b> גובה 44px, focus גלוי, <code dir="ltr">active:scale</code>. משמש: שמירה, הוספת משתמש, יצירת תקופה.</p></article>
+  <article><h4>צ'יפי בחירת משתמש</h4>
+    <span class="chip on">דנה</span> <span class="chip">נועם</span>
+    <p><b>תומך ב:</b> min-height 44px (במקום 32px הנוכחי), <code dir="ltr">aria-pressed</code>, צבע + טבעת פעילות — לא רק צבע.</p></article>
+  <article><h4>כרטיס “זמין היום”</h4>
+    <div style="border:1px solid #e2e8f0;border-radius:24px;padding:16px;background:#fff">
+      <div style="font-size:13px;color:#64748b">זמין היום · <span class="state">✓ יום 1 מתוך 18</span></div>
+      <div style="font-size:40px;font-weight:800;color:#059669">₪62.83</div>
+      <div class="bar" style="margin-top:10px"><i></i></div>
+    </div>
+    <p><b>תומך ב:</b> סכום 40px, מצב עם ✓+טקסט, פס התקדמות עם % בטקסט (F10).</p></article>
+  <article><h4>מצב סמנטי עם אייקון + טקסט</h4>
+    <p><span class="state" style="color:#059669">✓ בתקציב</span> &nbsp; <span class="state" style="color:#e11d48">! חריגה</span> &nbsp; <span class="state" style="color:#d97706">⚠ מבוסס על יום אחד</span></p>
+    <p><b>תומך ב:</b> קריאה ללא צבע (F3), תחזית על בסיס דל־נתונים (F12/ממצא נתוני).</p></article>
+  <article><h4>שורת עסקה</h4>
+    <div style="display:flex;align-items:center;gap:12px;border:1px solid #e2e8f0;border-radius:16px;padding:12px;background:#fff">
+      <span style="font-size:22px">🛒</span><span style="flex:1"><b>רמי לוי</b><br><small style="color:#64748b">09:14 · סופר ומזון · Apple Pay</small></span><b dir="ltr">₪184.50</b>
+    </div>
+    <p><b>תומך ב:</b> מטרת מגע מלאה (כל השורה), מידע משני 12px+ (F2), סכום LTR.</p></article>
+  <article><h4>מצב ריק עם CTA</h4>
+    <div style="border:1px dashed #cbd5e1;border-radius:16px;padding:18px;text-align:center;background:#fff">
+      <div style="font-size:28px">🧾</div><b>עדיין אין עסקאות</b><br><small style="color:#64748b">העסקה הראשונה תופיע כאן</small><br><br>
+      <span class="btn btn-primary">הוסיפו עסקה</span>
+    </div>
+    <p><b>תומך ב:</b> visibility of system status + פעולה אחת ברורה (F8).</p></article>
+  <article><h4>טווח תאריכים RTL נכון</h4>
+    <p dir="rtl" style="display:flex;gap:8px;align-items:center"><b>23.12.2026</b> ← <b>09.01.2027</b></p>
+    <p><b>תומך ב:</b> חץ ← בכיוון הקריאה (F4), תוויות “מתאריך/עד תאריך” מעל השדות.</p></article>
+  <article><h4>אמצעי תשלום כבחירה</h4>
+    <p><span class="chip on">Apple Pay</span> <span class="chip">Bit</span> <span class="chip">אשראי</span> <span class="chip">מזומן</span> <span class="chip">אחר…</span></p>
+    <p><b>תומך ב:</b> recognition over recall — פילוח נקי ב־Stats (F6), ערך חופשי רק ב־“אחר”.</p></article>
+</div>
+
+<h2>6 · ממצאי הא־agent השני — התקנה, מפתח, Shortcut, Bit</h2>
+<p>מחקר קריאה בלבד, 23.12.2026. ביטחון: <span class="tag ok">High</span> מסמכי Cloudflare/Apple או קוד · <span class="tag warn">Medium</span> מקור משני · <b>Unverified</b> לא נבדק במכשיר/חשבון.</p>
+
+<h3>6.1 · התקנה פשוטה יותר</h3>
+<table>
+  <tr><th>אפשרות</th><th>מה היא עושה</th><th>מה עדיין דורש אדם</th><th>ביטחון</th></tr>
+  <tr><td><b>Deploy to Cloudflare button</b> (מומלץ לבדיקה)</td><td>מקלון, בוחר שם, <b>יוצר D1 אוטומטית ומעדכן <code dir="ltr">database_id</code></b>, בונה ופרוס. מזהה scripts מ־package.json</td><td>חשבון + אימות אימייל, GitHub OAuth, משתמשים/מפתחות, Shortcut באייפון</td><td><span class="tag ok">High</span> תיעוד רשמי 2026-12-08; התאמה ל־repo — לבדוק בחשבון נקי</td></tr>
+  <tr><td><b>GitHub Actions + wrangler-action</b></td><td>פריסה חוזרת אוטומטית: migrate → build → deploy עם <code dir="ltr">CLOUDFLARE_API_TOKEN</code> + <code dir="ltr">ACCOUNT_ID</code></td><td>יצירת הטוקן, D1 ראשוני (database_id מחויב בקונפיג)</td><td><span class="tag ok">High</span></td></tr>
+  <tr><td><b>API token + installer</b></td><td>סקריפט אחד: יוצר D1 דרך API, מתקן wrangler.jsonc, migrate, deploy, smoke-check</td><td>יצירת הטוקן (Account: <code dir="ltr">D1 Edit</code> + <code dir="ltr">Workers Scripts Edit</code> בלבד; תבנית “Edit Workers” אינה כוללת D1)</td><td><span class="tag ok">High</span></td></tr>
+  <tr><td><b><code dir="ltr">wrangler login --device</code></b></td><td>לוגין ללא <code dir="ltr">localhost:8976</code> — קוד קצר באתר</td><td>אישור אנושי בדפדפן (כפי שנעשה כאן)</td><td><span class="tag ok">High</span></td></tr>
+</table>
+<p><b>מה לא ניתן לאוטומציה, בכל אפשרות:</b> יצירת חשבון Cloudflare + אימות אימייל, GitHub OAuth/App, התקנת Shortcut באייפון והרשאותיו, הוספה למסך הבית. <b>שני תיקוני P0 מהמחקר:</b> (1) <code dir="ltr">"deploy"</code> ב־package.json <b>לא מריץ migrate</b> — צריך <code dir="ltr">db:migrate:remote</code> לפני <code dir="ltr">wrangler deploy</code>; (2) <code dir="ltr">scripts/seed.mjs</code> <b>מדפיס מפתחות גולמיים ל־stdout</b> — אומת מקומית (נראה בדוח הזה? לא — המפתחות נמחקו ולא נדפסו בדוח), צריך להשאיר רק קובץ <code dir="ltr">0600</code>.</p>
+
+<h3>6.2 · מפתח אוטומטי</h3>
+<table>
+  <tr><th>אופציה</th><th>הערכה</th></tr>
+  <tr><td><b>יצירה אוטומטית בעת הוספת משתמש, מוצג פעם אחת</b> (מומלץ)</td><td>מסיר צעד אחד; אבטחה זהה (192-bit, SHA-256, hash בלבד). יצירה בדפדפן נשמרת — השרת לא רואה plaintext.</td></tr>
+  <tr><td>Passkey / WebAuthn</td><td>מתאים לכניסה אנושית ב־PWA בלבד — <b>לא</b> ל־Shortcut (אין חתימה ב־WebCrypto). דורש session/cookies על כל ה־API. פרויקט נפרד.</td></tr>
+  <tr><td>מפתחות מרובים למשתמש (טבלה: שם, last_used, revoked)</td><td>שווה רק אם משתמש עם 2 טלפונים. בלי תוקף (expiry) — מחייב הדבקה מחדש ב־Shortcut.</td></tr>
+  <tr><td>מפתח ציבורי/פרטי (חתימה)</td><td><b>לא</b> אפשרי ב־Shortcut (רק headers סטטיים).</td></tr>
+</table>
+<p><b>הפער האבטחתי האמיתי (High):</b> כל ה־API מלבד <code dir="ltr">POST /api/transactions</code> <b>ללא אימות</b> — <code dir="ltr">/api/state</code>, <code dir="ltr">/api/users</code>, <code dir="ltr">/api/expenses</code> פתוחים למי שיודע את ה־URL. זה עדיפות על מיקום יצירת המפתח. (נבדק מקומית: יצירת הוצאות ב־curl ללא טוקן הצליחה.)</p>
+
+<h3>6.3 · ה־Shortcut החדש / אוטומציות iOS</h3>
+<table>
+  <tr><th>מצב</th><th>מה נכון</th><th>משמעות ל־Budget</th></tr>
+  <tr><td>iOS 18–26 <span class="tag ok">High</span></td><td>טריגר Wallet (לשעבר Transaction) — רק לתשלום <b>פיזי בכרטיס</b>, לא ל־online. אוטומציות אישיות <b>לא ניתנות לשיתוף מוכנות</b> — כל מכשיר בונה אותן ידנית.</td><td>החוזה הנוכחי (<code dir="ltr">POST /api/transactions</code>, Bearer, <code dir="ltr">eventId</code>) מתאים; אין שינוי שרת.</td></tr>
+  <tr><td>iOS 27 / WWDC26 <span class="tag warn">Medium</span></td><td>טריגר <b>Notification</b> חדש (תוכן ההתראה, סינון מילות מפתח), אוטומציות בתוך עורך Shortcuts. לא נבדק במכשיר.</td><td>אפשרות לקלוט התראות Wallet ובנק/Bit (אם הבנק מציג התראה). נדרש parsing של Title/Body + <code dir="ltr">eventId</code> דטרמיניסטי (hash של אפליקציה+תאריך+טקסט).</td></tr>
+  <tr><td>App Intents / ווידג׳טים / Lock Screen</td><td>אין — האפליקציה היא PWA, לא אפליקציה מקורית.</td><td>דורש wrapper נטיבי; לא כדאי בשלב זה.</td></tr>
+</table>
+<p class="small"><b>לא ניתן לאמת בלי אייפון:</b> קיומו/תוכן ה־iCloud Shortcut המשותף (fetch מהווה “Not Found”), נוסח ההתראות של Bit, התנהגות “Allow Running When Locked”, ו־Confirm Before Run. יש לבדוק במכשיר אמיתי לפני פרסום מדריך iOS 27.</p>
+
+<h3>6.4 · Bit — קבלת כסף והוצאת כסף</h3>
+<table>
+  <tr><th>שאלה</th><th>תשובה</th></tr>
+  <tr><td>API ציבורי אישי / webhook / ייצוא CSV?</td><td><b>לא נמצא עדות.</b> <code dir="ltr">developer.bitpay.co.il</code> קיים אך ללא פני API גלויות; עסקים נכנסים דרך aggregators. <code dir="ltr">bitpay.com</code> (קריפטו) — אינו Bit הישראלי. High בביטחון השלילה בראיות ציבוריות.</td></tr>
+  <tr><td>כיצד מקבלים נתונים היום?</td><td>הזנה ידנית (כבר תומך: <code dir="ltr">credit</code> + אמצעי תשלום חופשי). iOS 27: התראות Bit (לא מאומת). Screenshot+OCR: ידני, שביר. ייצוא CSV: לא מאומת שקיים.</td></tr>
+  <tr><td>הכנסה מ־Bit — מה שינוי הדרוש?</td><td>סוג חדש <code dir="ltr">income</code> (לא <code dir="ltr">credit</code>! זיכוי = הוצאה שלילית ומגדיל “זמין היום”; הכנסה לא צריכה להשפיע על תקציב הוצאות). Migration <code dir="ltr">0002</code>: type += income, source += bit; <code dir="ltr">handleIngest</code> מקבל type/source/paymentMethod; מנוע התקציב: income = 0 בהוצאות; UI/Stats/CSV: דלי הכנסות.</td></tr>
+  <tr><td>פרטיות</td><td>לא לשמור: טלפון מלא, ת.ז, פרטי חשבון, יתרה, טקסט התראה גולמי. רק: שם תצוגה, סכום, זמן, כיוון, מזהה נגד כפילויות (hashed).</td></tr>
+</table>
+
+<h2>7 · תוכנית יישום מוצעת (לא בוצע — ממתין לאישור)</h2>
+<div class="card light">
+  <table>
+    <tr><th>שלב</th><th>עבודה</th><th>קבצים</th></tr>
+    <tr><td><span class="tag p0">P0 · יום</span></td><td>טוקנים (סעיף 5) + F1–F3: min-height 44, רצפת 12px, סמנטיקה עם אייקון. בדיקה: Playwright metrics חוזרים (smallTargets = 0).</td><td><code dir="ltr">styles.css, *.tsx</code></td></tr>
+    <tr><td><span class="tag p1">P1</span></td><td>F4–F9: חץ RTL, אימות מיידי, אמצעי תשלום כבחירה, דיאלוג אישור + undo, skeleton/ריק עם CTA, ניווט Settings + הודעות פר־סקציה. תיקון deploy script + seed.</td><td><code dir="ltr">AddExpense, Settings, Expenses, Stats, package.json, seed.mjs</code></td></tr>
+    <tr><td><span class="tag p1">P1 · נתונים</span></td><td>פילוחי Stats עם סימן (credit שלילי בפילוחים), אזהרת תחזית על בסיס דל, Migration 0002 + income + allowlist ב־ingest.</td><td><code dir="ltr">worker/src/index.ts, migrations/0002</code></td></tr>
+    <tr><td><span class="tag p2">P2</span></td><td>Deploy Button (נבדק בחשבון נקי), מפתח אוטומטי בהוספת משתמש, Shortcut iOS 27 + Bit (רק לאחר בדיקת מכשיר), אימות UI (passkey/session), שולחן עבודה דו־עמודי.</td><td><code dir="ltr">README, Settings, index.ts</code></td></tr>
+  </table>
+</div>
+
+<footer>
+  מקורות MCP: nielsen 1994-2020 10 Usability Heuristics (עמ׳ 0,1,6–8) · Class 4b cognitive system 2 (עמ׳ 12) · class 06-usability-summary-2027 (עמ׳ 11) · המדריך להגברת השימוש בכלים דיגיטליים (עמ׳ 16, 47) — קורס 68310. ·
+  מחקר: Cloudflare Deploy Buttons / GitHub Actions / wrangler --device changelog (2026-08-04) · Apple Shortcuts 26 · WWDC26/310 · poalimdev.co.il · bitpay.co.il. ·
+  קבצים: <code dir="ltr">docs/ui-audit-2026-12-23/{01..07}.png + *.metrics.json</code> · דוח זה: <code dir="ltr">report.html</code> (RTL, עצמאי). נוצר מקומית ב־23.12.2026 — ללא שינויי קוד UI, ללא פריסה.
+</footer>
+</div></body></html>

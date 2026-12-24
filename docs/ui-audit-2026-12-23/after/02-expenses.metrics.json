@@ -1,0 +1,20 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "scrollHeight": 1156,
+ "scrollWidth": 390,
+ "hOverflow": false,
+ "buttons": 21,
+ "smallTargets": 0,
+ "smallSample": [],
+ "fontSizes": [
+  "12px",
+  "14px",
+  "15px",
+  "16px",
+  "20px",
+  "24px"
+ ]
+}

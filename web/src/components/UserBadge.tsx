@@ -19,7 +19,7 @@ export default function UserBadge({ name }: { name: string | null | undefined })
   const label = name ?? 'לא צוין';
   const cls = name ? colorFor(name) : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${cls}`}>
+    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>
       {label}
     </span>
   );

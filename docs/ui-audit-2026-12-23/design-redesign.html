@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>עיצוב מחדש — Budget (shadcn/Radix)</title>
+<style>
+body{margin:0;background:#0f172a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans Hebrew",sans-serif;color:#e2e8f0}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 20px 60px}
+h1{color:#fff;font-size:34px;margin:0 0 8px} h2{color:#fff;font-size:24px;margin:40px 0 8px}
+p,li{color:#94a3b8} a{color:#a5b4fc} code{direction:ltr;background:#1e293b;padding:1px 6px;border-radius:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-top:20px}
+.phone{background:#020617;border:6px solid #334155;border-radius:38px;overflow:hidden}
+.phone img{display:block;width:100%;height:auto}
+.phone figcaption{background:#1e293b;padding:12px 14px;font-weight:700}
+.card{background:#111c2e;border:1px solid #263449;border-radius:20px;padding:20px;margin:14px 0}
+</style>
+</head>
+<body><div class="wrap">
+<h1>עיצוב מחדש — לא רק CSS</h1>
+<p>בסיס: <b style="color:#fff">shadcn/ui על Radix Primitives</b> (פרימיטיבים מקומיים ב־<code>web/src/components/ui/</code>) + <b style="color:#fff">Lucide</b> לאייקונים + <b style="color:#fff">Vaul</b> לגליון ההוספה. Mantine נדחה: מערכת CSS שנייה, ~36KB CSS שלא בשימוש, ומראה פחות חד. Mantine 9 דורש גם React 19.2+ (האפליקציה על 19.3.1, אבל העלות לא מוצדקת).</p>
+<div class="card"><h2 style="margin-top:0">מה הוסר / אוחד (הפונקציונליות נשמרת)</h2>
+<ul>
+<li><b style="color:#fff">בית:</b> כרטיס “יתרה בסוף התקופה” השני נמחק — הפך לשורה אחת בכרטיס הגדול. שני פסי התקדמות דומים אוחדו לפס־מסלול אחד: אחוז ניצול מול סימן של אחוז הזמן שחלף.</li>
+<li><b style="color:#fff">בית:</b> פילוח “לפי מי” — פס מוערם אחד במקום שורה נפרדת לכל משתמש.</li>
+<li><b style="color:#fff">עסקאות:</b> 6 select-ים → צ'יפים נגליים + קיצורי זמן (היום/7/30/תקופה) + סיכום סינון. הרשימה מקובצת לפי יום.</li>
+<li><b style="color:#fff">סטטיסטיקות:</b> 9 סעיפים → פסק־דין אחד (תחזית + השוואה קודמת + סכומי תקופה). סיכום תחתון כפול נמחק. אמצעי תשלום ומקור מתקפלים.</li>
+<li><b style="color:#fff">הגדרות:</b> שני טפסי תקציב זהים → טופס אחד עם לשונית “נוכחית / חדשה”. בוחר־משתמש כפול הוסר (בבית). עריכת קטגוריה ב־prompt → בשורה. מחיקות ב־confirm → שתי שלבים בכפתור.</li>
+<li><b style="color:#fff">הוספה:</b> סכום ראשון עם ₪, קטגוריה כצ'יפים, תאריך/הערה מקופלים, כפתור שמירה דבוק בתחתית.</li>
+<li>טעינה “טוען…” → <b style="color:#fff">Skeleton</b> בכל המסכים. אמוג׳י בניווט → Lucide.</li>
+</ul></div>
+<div class="grid">
+<figure class="phone"><img src="after2/01-home.png" alt="בית"><figcaption>בית — פס מסלול אחד, פילוח מוערם</figcaption></figure>
+<figure class="phone"><img src="after2/02-expenses.png" alt="עסקאות"><figcaption>עסקאות — צ'יפים, קיבוץ לפי יום, סיכום</figcaption></figure>
+<figure class="phone"><img src="after2/03-stats.png" alt="סטטיסטיקות"><figcaption>סטטיסטיקות — פסק־דין אחד, פילוחים מקופלים</figcaption></figure>
+<figure class="phone"><img src="after2/04-settings.png" alt="הגדרות"><figcaption>הגדרות — טופס אחד, עוגנים, Switch</figcaption></figure>
+<figure class="phone"><img src="after2/05-add-expense.png" alt="הוספת הוצאה"><figcaption>הוספה — Vaul, סכום ראשון, צ'יפי קטגוריה</figcaption></figure>
+<figure class="phone"><img src="after2/07-home-dark.png" alt="מצב כהה"><figcaption>מצב כהה — אותם טוקנים</figcaption></figure>
+</div>
+<p><b style="color:#fff">אימות:</b> Playwright 390×844 — 0 מטרות מגע קטנות בכל המסך, גופן מינימום 12px, בלי גלילה אופקית. <code>npm test</code> 41/41, <code>npm run build</code> עובר. עדיין מקומי בלבד — לא פורסם ל־Cloudflare. חבילה: ~131KB gzip (עלייה מ־82KB בגלל Radix+Lucide+Vaul).</p>
+</div></body></html>

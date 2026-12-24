@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 אופציות עיצוב — Budget PWA</title>
+<style>
+:root{--bg:#0f172a;--panel:#111c2e;--line:#263449;--ink:#e2e8f0;--muted:#94a3b8;--indigo:#4f46e5;--emerald:#059669;--rose:#e11d48;--amber:#d97706}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,"Noto Sans Hebrew",sans-serif;line-height:1.65}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+header{padding:48px 0 24px;border-bottom:1px solid var(--line)}
+.eyebrow{color:#818cf8;font-weight:700;font-size:13px;letter-spacing:.08em}
+h1{font-size:clamp(28px,5vw,46px);margin:10px 0;color:#fff;line-height:1.2}
+h2{color:#fff;font-size:27px;margin:54px 0 6px;border-inline-start:6px solid var(--indigo);padding-inline-start:12px}
+h3{color:#fff;font-size:20px;margin:26px 0 8px}
+p,li{color:#cbd5e1}.small{font-size:13px}
+a{color:#a5b4fc}
+code{direction:ltr;background:#1e293b;padding:1px 6px;border-radius:6px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:start;vertical-align:top}
+th{background:#1e293b;color:#fff}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.p0{background:#fecdd3;color:#881337}.p1{background:#fde68a;color:#78350f}.p2{background:#bfdbfe;color:#1e3a8a}
+.ok{background:#a7f3d0;color:#064e3b}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin:20px 0}
+.phone{background:#020617;border:6px solid #334155;border-radius:38px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);color:#0f172a}
+.phone.dark{color:#f1f5f9;background:#020617}
+.phone .notch{height:22px;background:#334155;display:flex;align-items:center;justify-content:center}
+.phone .notch i{display:block;width:110px;height:12px;background:#020617;border-radius:99px}
+.phone .screen{padding:16px;min-height:520px}
+.phone figcaption{background:#1e293b;color:#e2e8f0;padding:10px 14px;font-size:13px}
+.light-bg{background:#f1f5f9}.dark-bg{background:#020617}
+.card-ui{background:#fff;border-radius:24px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.dark .card-ui{background:#111c2e;box-shadow:none}
+.muted{color:#64748b}.dark .muted{color:#94a3b8}
+.big{font-size:44px;font-weight:800;line-height:1.05}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:14px;font-weight:700;border:0;cursor:pointer}
+.btn-p{background:#4f46e5;color:#fff}.btn-g{background:#e2e8f0;color:#0f172a}.dark .btn-g{background:#263449;color:#f1f5f9}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#e2e8f0;font-weight:600}
+.dark .chip{background:#263449;color:#f1f5f9}.chip.on{background:#4f46e5;color:#fff}
+.field{width:100%;min-height:48px;border:1.5px solid #cbd5e1;border-radius:14px;padding:10px 14px;font-size:15px;background:#fff;color:#0f172a}
+.dark .field{background:#0f172a;color:#f1f5f9;border-color:#334155}
+.lbl{display:block;font-size:12px;font-weight:600;color:#475569;margin:12px 0 5px}.dark .lbl{color:#94a3b8}
+.bar{height:12px;border-radius:99px;background:#e2e8f0;overflow:hidden}.dark .bar{background:#263449}
+.bar i{display:block;height:100%}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #eef2f7}.dark .row{border-color:#1e293b}
+.nav{display:flex;justify-content:space-around;border-top:1px solid #e2e8f0;padding:10px 4px;background:#fff}
+.dark .nav{background:#111c2e;border-color:#263449}
+.nav span{display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px;color:#94a3b8;min-height:44px;justify-content:center}
+.nav .on{color:#4f46e5;font-weight:700}
+.addbtn{width:54px;height:54px;border-radius:50%;background:#4f46e5;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;margin-top:-18px;box-shadow:0 8px 20px rgba(79,70,229,.4)}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.good{background:#d1fae5;color:#065f46}.bad{background:#ffe4e6;color:#881337}.warnb{background:#fef3c7;color:#92400e}
+.opt-head{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+.opt-head .num{background:#4f46e5;color:#fff;border-radius:12px;padding:4px 12px;font-weight:800}
+footer{color:#94a3b8;font-size:13px;margin-top:60px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body><div class="wrap">
+
+<header>
+  <div class="eyebrow">BUDGET PWA · DESIGN OPTIONS · 23.12.2026</div>
+  <h1>3 אופציות עיצוב — אותו תוכן, אותה נתונים, 3 כיוונים</h1>
+  <p>כל האופציות מושתתות על אותם נתוני הדגמה (דנה / נועם, תקציב ₪6,000 לתקופה 23.12–09.01, “זמין היום” ₪62.83) ועל אותם עקרונות HCI מה־MCP של Seamester. ההבדל ביניהן: <b>מה הדגשה ראשית</b>, <b>כמה רמזים יש למשתמש</b>, ו<b>איזה ממצא F</b> כל אחת פותרת קודם. אלו mockups ב־CSS — לא עדיין קוד React. בחרו כיוון (או שילוב), ואממש אותו ב־<code dir="ltr">web/src</code>.</p>
+  <p class="small">קישור חזרה: <a href="report.html">← הדוח המלא (ממצאים F1–F12, טוקנים, מחקר Bit/Shortcut)</a></p>
+</header>
+
+<h2>טבלת השוואה מהירה</h2>
+<table>
+  <tr><th></th><th>A · נוח (Accessible-first)</th><th>B · מינימלי (Focused)</th><th>C · נתונים (Data-forward)</th></tr>
+  <tr><td><b>הדגשה</b></td><td>אותו מבנה, אך נוח, קריא ונגיש לכל אחד</td><td>מספר אחד גדול — “כמה מותר היום?”</td><td>גרפים ופילוחים הם הגיבורים</td></tr>
+  <tr><td><b>מטרות מגע</b></td><td>44px בכל מקום (F1 ✓)</td><td>48px, פחות כפתורים</td><td>44px, אבל הרבה פסי־מידע</td></tr>
+  <tr><td><b>טיפוגרפיה</b></td><td>רצפה 12px, תוויות 15px</td><td>רק 3 גדלים: 44 / 18 / 13</td><td>רצפה 12px, ערכים בולטים</td></tr>
+  <tr><td><b>צבע בלבד</b></td><td>אייקון+טקסט בכל מצב (F3 ✓)</td><td>אייקון+טקסט (F3 ✓)</td><td>צבע לפי קטגוריה + % (F12 ✓)</td></tr>
+  <tr><td><b>הכי מתאים ל־</b></td><td>משתמשים מבוגרים / נגישות / כל מי שמגיע בפעם הראשונה</td><td>מי שרוצה תשובה ב־2 שניות, לא דאשבורד</td><td>מי שמנהל תקציב ביחד וצריך “מי הוציא מה”</td></tr>
+  <tr><td><b>מאמץ</b></td><td>נמוך — שינויי tokens + classes</td><td>בינוני — סדר מחדש של Dashboard</td><td>בינוני־גבוה — גרפים, צבעי קטגוריה</td></tr>
+  <tr><td><b>סיכון</b></td><td>נמוך</td><td>מידע נסתר מדי — צריך “הרחבה”</td><td>עומס חזותי אם לא מאופק</td></tr>
+</table>
+
+<!-- ============ A ============ -->
+<h2>אופציה A · “נוח” — אותו מבנה, נגיש לכל אחד</h2>
+<div class="opt-head"><span class="num">A</span><h3 style="margin:0">השינוי הכי קטן, ההשפעה הכי גדולה</h3></div>
+<div class="card">
+  <h3>הנימוק לפי עקרונות HCI</h3>
+  <ul>
+    <li><b>נגישות — מטרות מגע (מדריך הגברת שימוש, עמ׳ 16, 47):</b> “אובייקטים גדולים, מרווחים, תנועות קצרות שאינן מחייבות דיוק.” — כל הכפתורים ≥44px, צ'יפים 44px, שדות 48px. זה בדיוק F1 (כיום 20–28px בהגדרות).</li>
+    <li><b>Visibility of system status (Nielsen, עמ׳ 0–1):</b> כל מצב מקבל טקסט+אייקון, לא רק צבע: “✓ בתקציב”, “! חריגה”, “⚠ מבוסס על יום אחד”. זה F3.</li>
+    <li><b>Recognition over recall (Class 4b, עמ׳ 12):</b> אמצעי תשלום כצ'יפים (Apple Pay / Bit / אשראי / מזומן) — המשתמש מזהה, לא זוכר טקסט חופשי. זה F6.</li>
+    <li><b>צמצום שגיאות (Class 06, עמ׳ 11):</b> משוב מיידי בשדה (גבול אדום + הודעה מתחת לשדה), לא רק בלוק מעל הכפתור. זה F5.</li>
+  </ul>
+  <h3>מה זה פותר / מה זה לא פותר</h3>
+  <p><span class="tag ok">✓ F1, F2, F3, F5, F6</span> &nbsp; <span class="tag p1">לא: F9 (Settings ארוכה), F12 (גרפים)</span></p>
+</div>
+<div class="phones">
+  <figure class="phone light-bg"><div class="notch"><i></i></div><div class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:13px">23.12.2026</span><span><span class="chip">נועם</span> <span class="chip on">דנה</span></span></div>
+    <div class="card-ui" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between"><b style="font-size:15px">זמין היום</b><span class="badge good">✓ יום 1 מתוך 18</span></div>
+      <div class="big" style="color:#059669">₪62.83</div>
+      <div class="bar" style="margin-top:10px"><i style="width:6%;background:#059669"></i></div>
+      <p class="small muted" style="margin:8px 0 0">חלפו 6% מהתקופה · 23.12.2026 – 09.01.2027</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center">
+        <div style="background:#f8fafc;border-radius:14px;padding:10px"><div class="small muted">תקציב יומי</div><b>₪333.33</b></div>
+        <div style="background:#f8fafc;border-radius:14px;padding:10px"><div class="small muted">נוצל היום</div><b>₪270.50</b></div>
+        <div style="background:#f8fafc;border-radius:14px;padding:10px"><div class="small muted">ימים נותרו</div><b>17</b></div>
+      </div>
+    </div>
+    <div class="card-ui"><b style="font-size:15px">עסקאות אחרונות</b>
+      <div class="row"><span style="font-size:22px">🛒</span><span style="flex:1"><b>רמי לוי</b><br><small class="muted">09:14 · סופר ומזון · Apple Pay</small></span><b>₪184.50</b></div>
+      <div class="row"><span style="font-size:22px">🍽️</span><span style="flex:1"><b>מסעדת סביבון</b><br><small class="muted">13:05 · מסעדות · Apple Pay</small></span><b>₪86.00</b></div>
+    </div>
+  </div>
+  <figcaption><b>A1 · בית</b> — צ'יפים 44px, רצפת 12px, מצב עם ✓+טקסט, פס עם % בטקסט.</figcaption></figure>
+
+  <figure class="phone light-bg"><div class="notch"><i></i></div><div class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">הוספת הוצאה</b><span class="btn btn-g" style="min-height:44px;padding:0 14px">✕</span></div>
+    <label class="lbl">סוג</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><span class="btn btn-p">הוצאה</span><span class="btn btn-g">זיכוי / החזר ↩</span></div>
+    <label class="lbl">סכום (₪) *</label><input class="field" value="184.50">
+    <label class="lbl">בית עסק / תיאור *</label><input class="field" value="רמי לוי">
+    <label class="lbl">אמצעי תשלום — בחרו, אל תזכרו</label>
+    <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip on">Apple Pay</span><span class="chip">Bit</span><span class="chip">אשראי</span><span class="chip">מזומן</span><span class="chip">אחר…</span></div>
+    <label class="lbl">קטגוריה</label><input class="field" value="🛒 סופר ומזון ▾">
+    <button class="btn btn-p" style="width:100%;margin-top:18px">הוספת עסקה</button>
+  </div>
+  <figcaption><b>A2 · הוספה</b> — אמצעי תשלום כצ'יפים (F6), שדות 48px, סגירה 44px.</figcaption></figure>
+
+  <figure class="phone dark dark-bg"><div class="notch"><i></i></div><div class="screen">
+    <b style="font-size:18px">הגדרות</b>
+    <div class="card-ui" style="margin-top:14px"><b style="font-size:15px">משתמשים ומפתחות</b>
+      <div class="row"><span>👤 דנה</span><span class="badge warnb" style="margin-inline-start:auto">ללא מפתח</span><button class="btn btn-p" style="min-height:48px">יצירת מפתח</button></div>
+      <div class="row"><span>👤 נועם</span><span class="badge good" style="margin-inline-start:auto">✓ מפתח פעיל</span><button class="btn btn-p" style="min-height:48px">מפתח חדש</button></div>
+      <p class="small" style="color:#94a3b8">המפתח נוצר בדפדפן, מוצג פעם אחת בלבד.</p>
+    </div>
+    <div class="card-ui"><b style="font-size:15px">מצב כהה</b><p class="small" style="color:#94a3b8">כפתור החלפה בגובה 44px (במקום מתג 28px).</p></div>
+  </div>
+  <figcaption><b>A3 · הגדרות במצב כהה</b> — אותם טוקנים, רק צבעים כהים. כפתורי מפתח 48px (F1).</figcaption></figure>
+</div>
+
+<!-- ============ B ============ -->
+<h2>אופציה B · “מינימלי” — תשובה אחת, ב־2 שניות</h2>
+<div class="opt-head"><span class="num">B</span><h3 style="margin:0">פחות כרטיסים, פחות החלטות</h3></div>
+<div class="card">
+  <h3>הנימוק לפי עקרונות HCI</h3>
+  <ul>
+    <li><b>Aesthetic &amp; minimalist design (Nielsen, עמ׳ 7):</b> “למקד תוכן ועיצוב בתמצית; לא להסיח את הדעת.” — מסך הבית מציג רק “כמה מותר היום?”; שאר המידע (יתרה, פילוח, תחזית) מתחת לכפתור “פרטים”.</li>
+    <li><b>Flexibility (Nielsen, עמ׳ 6):</b> פעולה אחת בולטת (“הוספה”) + שתי פעולות משניות. פחות כפתורים = פחות טעויות מעידה.</li>
+    <li><b>Visibility of system status:</b> פס התקופה והוצאה מוזגים לאינדיקטור אחד עם טקסט: “6% מהתקופה חלפו · 5% נוצלו” — פותר F10.</li>
+  </ul>
+  <h3>מה זה פותר / מה זה לא פותר</h3>
+  <p><span class="tag ok">✓ F10, F9 (Settings מקובצת לתפריט), F3</span> &nbsp; <span class="tag p1">לא: גרפים נשארים בסיסיים (F12)</span> · <b>סיכון:</b> מי שרוצה פילוח ילחץ “פרטים” — צריך לוודא שהרחבה בלחיצה אחת.</p>
+</div>
+<div class="phones">
+  <figure class="phone light-bg"><div class="notch"><i></i></div><div class="screen" style="display:flex;flex-direction:column;justify-content:center;min-height:560px;text-align:center">
+    <p class="muted" style="font-size:14px;margin:0">זמין היום · דנה</p>
+    <div style="font-size:64px;font-weight:800;color:#059669;line-height:1.1">₪62.83</div>
+    <p style="font-size:16px">נשארו <b>17 ימים</b> · תקציב יומי <b>₪333.33</b></p>
+    <div class="bar" style="max-width:280px;margin:10px auto"><i style="width:6%;background:#059669"></i></div>
+    <p class="small muted">6% מהתקופה חלפו · 5% מהתקציב נוצלו</p>
+    <button class="btn btn-p" style="margin:22px auto 0">+ הוספת הוצאה</button>
+    <button class="btn btn-g" style="margin:10px auto 0">פרטים והוצאות אחרונות ↓</button>
+    <div class="card-ui" style="text-align:start;margin-top:22px">
+      <div class="row" style="border:0"><span style="font-size:22px">🛒</span><span style="flex:1"><b>רמי לוי</b><br><small class="muted">09:14</small></span><b>₪184.50</b></div>
+      <div class="row"><span style="font-size:22px">🍽️</span><span style="flex:1"><b>מסעדת סביבון</b><br><small class="muted">13:05</small></span><b>₪86.00</b></div>
+    </div>
+  </div>
+  <figcaption><b>B1 · בית מינימלי</b> — מספר אחד, פעולה אחת, פס מאוחד עם טקסט.</figcaption></figure>
+
+  <figure class="phone light-bg"><div class="notch"><i></i></div><div class="screen">
+    <b style="font-size:18px">סטטיסטיקות</b>
+    <div class="card-ui" style="margin-top:14px"><p class="muted" style="font-size:13px;margin:0">תחזית לסוף התקופה</p>
+      <div style="font-size:34px;font-weight:800">₪1,131.00 <span style="font-size:14px;color:#059669">✓ צפוי שנשאר</span></div>
+      <p class="small muted">ממוצע ₪270.50 ליום · <b>⚠ מבוסס על יום אחד בלבד</b> — לא להסתמך עד יום 3–4.</p>
+    </div>
+    <div class="card-ui"><b>ההוצאה הגדולה ביותר</b>
+      <div class="row"><span>🛒 סופר ומזון</span><b style="margin-inline-start:auto">₪184.50 · 68%</b></div>
+      <div class="bar"><i style="width:68%;background:#4f46e5"></i></div>
+      <div class="row"><span>🍽️ מסעדות ובילויים</span><b style="margin-inline-start:auto">₪86.00 · 32%</b></div>
+      <div class="bar"><i style="width:32%;background:#f59e0b"></i></div>
+    </div>
+    <button class="btn btn-g" style="width:100%">כל הפילוחים והגרפים ↓</button>
+  </div>
+  <figcaption><b>B2 · סטטיסטיקות מצומצמת</b> — תחזית עם אזהרת ביטחון, רק 2 פילוחים מובילים.</figcaption></figure>
+</div>
+
+<!-- ============ C ============ -->
+<h2>אופציה C · “נתונים” — גרפים הם הגיבורים</h2>
+<div class="opt-head"><span class="num">C</span><h3 style="margin:0">למי שמנהל תקציב ביחד וצריך “מי הוציא מה”</h3></div>
+<div class="card">
+  <h3>הנימוק לפי עקרונות HCI</h3>
+  <ul>
+    <li><b>Visibility of system status (Nielsen, עמ׳ 0–1):</b> “להודיע למשתמש מה קורה” — גרף “מתוכנן מול בפועל” עם נקודת “היום” וטקסט, לא רק קו מקווקו.</li>
+    <li><b>Recognition over recall (Class 4b):</b> צבע קבוע לכל קטגוריה + % + סכום — המשתמש מזהה את הסופר בצבע, לא רק באמוג׳י.</li>
+    <li><b>צמצום שגיאות / אמון:</b> תחזית עם תווית ביטחון (“מבוסס על יום אחד”) במקום מספר בטוח מדי; פילוח עם סימן (זיכוי שלילי) — פותר F12 וממצא נתוני הפילוחים.</li>
+  </ul>
+  <h3>מה זה פותר / מה זה לא פותר</h3>
+  <p><span class="tag ok">✓ F12, F3, F4 (טווח תאריכים עם תוויות)</span> &nbsp; <span class="tag p1">לא: Settings ארוכה (F9) — צריך ניווט צדדי בנפרד.</span></p>
+</div>
+<div class="phones">
+  <figure class="phone light-bg"><div class="notch"><i></i></div><div class="screen">
+    <b style="font-size:18px">סטטיסטיקות</b>
+    <div class="card-ui" style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between"><span class="small muted">מתאריך</span><span class="small muted">עד תאריך</span></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><input class="field" value="23.12.2026"><b>←</b><input class="field" value="09.01.2027"></div>
+      <svg viewBox="0 0 320 130" style="width:100%;margin-top:12px" role="img" aria-label="גרף מצטבר">
+        <line x1="10" y1="115" x2="310" y2="115" stroke="#cbd5e1"/>
+        <polyline points="10,115 310,25" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4"/>
+        <polyline points="10,115 25,100" fill="none" stroke="#4f46e5" stroke-width="3"/>
+        <circle cx="25" cy="100" r="5" fill="#4f46e5"/><text x="28" y="98" font-size="11">היום</text>
+      </svg>
+      <p class="small muted">— מקווקו = מתוכנן &nbsp; · &nbsp; <span style="color:#4f46e5">— רציף = בפועל</span></p>
+    </div>
+    <div class="card-ui"><b>לפי קטגוריה</b>
+      <div class="row"><span style="width:12px;height:12px;border-radius:4px;background:#059669;display:inline-block"></span> סופר ומזון <b style="margin-inline-start:auto">₪184.50 · 68%</b></div>
+      <div class="bar"><i style="width:68%;background:#059669"></i></div>
+      <div class="row"><span style="width:12px;height:12px;border-radius:4px;background:#f59e0b;display:inline-block"></span> מסעדות ובילויים <b style="margin-inline-start:auto">₪86.00 · 32%</b></div>
+      <div class="bar"><i style="width:32%;background:#f59e0b"></i></div>
+      <div class="row"><span style="width:12px;height:12px;border-radius:4px;background:#e11d48;display:inline-block"></span> זיכויים (שלילי) <b style="margin-inline-start:auto" style="color:#e11d48">−₪45.00</b></div>
+    </div>
+  </div>
+  <figcaption><b>C1 · סטטיסטיקות</b> — חץ RTL נכון, צבע קטגוריה קבוע, זיכוי שלילי, נקודת “היום”.</figcaption></figure>
+
+  <figure class="phone light-bg"><div class="notch"><i></i></div><div class="screen">
+    <b style="font-size:18px">עסקאות</b>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <span class="chip on">הכל</span><span class="chip">סופר</span><span class="chip">מסעדות</span><span class="chip">רכב</span><span class="chip">Apple Pay</span><span class="chip">Bit</span>
+    </div>
+    <div class="card-ui">
+      <div class="row"><span style="font-size:22px">🛒</span><span style="flex:1"><b>רמי לוי</b><br><small class="muted">23.12 · 09:14 · Apple Pay</small></span><b>₪184.50</b></div>
+      <div class="row"><span style="font-size:22px">🍽️</span><span style="flex:1"><b>מסעדת סביבון</b><br><small class="muted">23.12 · 13:05 · Bit</small></span><b>₪86.00</b></div>
+      <div class="row"><span style="font-size:22px">🧾</span><span style="flex:1"><b>החזר סופר</b><br><small class="muted">21.12 · 12:30 · זיכוי</small></span><b style="color:#059669">+₪45.00</b></div>
+    </div>
+    <p class="small muted" style="text-align:center">סינון מהיר בצ'יפים (44px) — במקום 6 select-ים</p>
+  </div>
+  <figcaption><b>C2 · עסקאות</b> — סינון בצ'יפים נגישים, זיכוי בירוק עם + (אייקון+טקסט).</figcaption></figure>
+</div>
+
+<h2>ההמלצה שלי: A כבסיס, + B בגובה, + C בסטטיסטיקות</h2>
+<div class="card">
+  <p>שלושת הכיוונים לא סותרים: <b>A</b> נותן את התשתית (מגע, טיפוגרפיה, סמנטיקה) — חובה בכל מקרה. <b>B</b> נותן את מסך הבית (מספר אחד) — זה מה שמשתמש פותח 10 פעמים ביום. <b>C</b> נותן את מסך הסטטיסטיקות — שם הנתונים חשובים באמת. כך מקבלים נגישות + מהירות + תובנה, בלי להעמיס על הבית.</p>
+  <p><b>מה שיישום ההיברידי ידרוש:</b> P0 — טוקנים (44px / 12px / אייקון+טקסט) בכל המסכים. P1 — הוספה עם צ'יפי תשלום + אימות מיידי, Settings עם עוגנים, Stats עם צבעי קטגוריה ואזהרת תחזית. P2 — שני עמודות בשולחן עבודה.</p>
+  <p><b>החלטה נחוצה ממך:</b> A / B / C / היברידי A+B+C? ואם היברידי — האם “זמין היום” נשאר המספר המוביל, או שהמסך הראשי יהיה פילוח לפי משתמש?</p>
+</div>
+
+<footer>
+  Mockups ב־CSS בלבד, על נתוני הדגמה מקומיים (לא נתוני ייצור). עקרונות: Nielsen 1994–2020 (עמ׳ 0,1,6–8) · Class 4b (עמ׳ 12) · Class 06 (עמ׳ 11) · מדריך הגברת שימוש (עמ׳ 16, 47) — קורס 68310 דרך MCP. ממצאים: <a href="report.html">report.html</a>. נוצר 23.12.2026, ללא שינויי קוד React.
+</footer>
+</div></body></html>

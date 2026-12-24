@@ -7,8 +7,10 @@ import Expenses from './components/Expenses';
 import AddExpense from './components/AddExpense';
 import Stats from './components/Stats';
 import Settings from './components/Settings';
+import Recurring from './components/Recurring';
+import { Skeleton } from './components/ui/skeleton';
 
-export type Tab = 'home' | 'expenses' | 'add' | 'stats' | 'settings';
+export type Tab = 'home' | 'expenses' | 'add' | 'stats' | 'recurring' | 'settings';
 
 interface AppContextValue {
   state: AppState | null;
@@ -107,6 +109,8 @@ export default function App() {
         return <Dashboard />;
       case 'stats':
         return <Stats />;
+      case 'recurring':
+        return <Recurring />;
       case 'settings':
         return <Settings />;
     }
@@ -124,29 +128,31 @@ export default function App() {
     <AppContext.Provider
       value={{ state, loading, error, refresh, tab, setTab, userId, setUserId, dark, setDark, openAdd }}
     >
-      <div dir="rtl" className="min-h-dvh bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <div dir="rtl" className="min-h-dvh bg-background text-foreground">
         {loading ? (
-          <div className="flex min-h-dvh items-center justify-center text-slate-400">
-            <div className="animate-pulse text-lg">טוען…</div>
+          <div className="pt-safe mx-auto w-full max-w-lg px-4" aria-label="טוען" role="status">
+            <Skeleton className="h-11 w-40" />
+            <Skeleton className="mt-4 h-48 w-full" />
+            <Skeleton className="mt-4 h-40 w-full" />
+            <Skeleton className="mt-4 h-56 w-full" />
           </div>
         ) : error && !state ? (
           <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-            <div className="text-4xl">😕</div>
             <div className="font-medium">לא ניתן להתחבר לשרת</div>
-            <div className="text-sm text-slate-500">{error}</div>
+            <div className="text-sm text-muted-foreground">{error}</div>
             <button
               onClick={() => {
                 setLoading(true);
                 void refresh();
               }}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 font-medium text-white active:scale-95"
+              className="min-h-11 rounded-xl bg-primary px-5 py-2.5 font-medium text-primary-foreground"
             >
               נסו שוב
             </button>
           </div>
         ) : (
           <>
-            <main className="mx-auto max-w-lg px-4 pt-4 pb-28">{renderTab()}</main>
+            <main className="pt-safe mx-auto w-full max-w-lg px-4 pb-28 sm:max-w-2xl">{renderTab()}</main>
             <BottomNav tab={tab} setTab={setTab} />
             {adding.open && <AddExpense editing={adding.editing} onClose={closeAdd} onSaved={goHome} />}
           </>

@@ -8,6 +8,7 @@ import type {
   Category,
   DuplicateRow,
   ExpenseRow,
+  RecurringRule,
   StatsResponse,
   User,
 } from './types';
@@ -28,6 +29,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(msg);
   }
   return (await res.json()) as T;
+}
+
+export interface RecurringInput {
+  merchant: string;
+  amount: string; // נשלח כמחרוזת – השרת מנרמל
+  type: 'charge' | 'credit';
+  userId: string;
+  categoryId?: number | null;
+  paymentMethod?: string | null;
+  frequency: 'weekly' | 'monthly';
+  weekday?: number | null;
+  dayOfMonth?: number | null;
+  startDate: string;
+  endDate?: string | null;
+  active?: boolean;
 }
 
 export interface ExpenseInput {
@@ -100,6 +116,16 @@ export const api = {
 
   createBudget: (input: { total: string; startDate?: string; endDayOfMonth?: number; endDate?: string }) =>
     request<{ ok: boolean; id: string }>('/api/budget', { method: 'POST', body: JSON.stringify(input) }),
+
+  recurring: () => request<{ rules: RecurringRule[] }>('/api/recurring'),
+
+  createRecurring: (input: RecurringInput) =>
+    request<{ ok: boolean; id: string }>('/api/recurring', { method: 'POST', body: JSON.stringify(input) }),
+
+  updateRecurring: (id: string, patch: Partial<RecurringInput>) =>
+    request<{ ok: boolean }>(`/api/recurring/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+
+  deleteRecurring: (id: string) => request<{ ok: boolean }>(`/api/recurring/${id}`, { method: 'DELETE' }),
 
   stats: (from?: string, to?: string) => {
     const qs = new URLSearchParams();

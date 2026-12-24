@@ -1,0 +1,28 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "scrollHeight": 1281,
+ "scrollWidth": 390,
+ "hOverflow": false,
+ "buttons": 17,
+ "smallTargets": 3,
+ "smallSample": [
+  "דנה [50x32]",
+  "נועם [55x32]",
+  "+ הוספה ידנית [84x20]"
+ ],
+ "fontSizes": [
+  "10px",
+  "11px",
+  "12px",
+  "14px",
+  "16px",
+  "18px",
+  "20px",
+  "24px",
+  "30px",
+  "48px"
+ ]
+}

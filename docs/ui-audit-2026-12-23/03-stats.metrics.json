@@ -1,0 +1,25 @@
+{
+ "viewport": [
+  399,
+  864
+ ],
+ "scrollHeight": 1361,
+ "scrollWidth": 399,
+ "hOverflow": false,
+ "buttons": 8,
+ "smallTargets": 2,
+ "smallSample": [
+  "מתאריך [142x30]",
+  "עד תאריך [142x30]"
+ ],
+ "fontSizes": [
+  "10px",
+  "11px",
+  "12px",
+  "14px",
+  "16px",
+  "18px",
+  "20px",
+  "24px"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "viewport": [
+  390,
+  844
+ ],
+ "scrollHeight": 2279,
+ "scrollWidth": 390,
+ "hOverflow": false,
+ "buttons": 26,
+ "smallTargets": 7,
+ "smallSample": [
+  "BUTTON [48x28]",
+  "דנה [43x24]",
+  "נועם [47x24]",
+  "יצירת מפתח [86x24]",
+  "🗑️ [29x20]",
+  "יצירת מפתח [86x24]",
+  "🗑️ [29x20]"
+ ],
+ "fontSizes": [
+  "10px",
+  "11px",
+  "12px",
+  "14px",
+  "15px",
+  "16px",
+  "18px",
+  "20px",
+  "24px"
+ ]
+}

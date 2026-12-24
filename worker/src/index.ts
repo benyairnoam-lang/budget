@@ -6,9 +6,10 @@ import { and, desc, eq, gte, lte, like, or, sql } from 'drizzle-orm';
 import { budgets, categories, transactions, users } from './db/schema';
 import { authenticateDevice } from './auth';
 import { computeBudgetState, type BudgetPeriod, type ExpenseLike } from './budget';
-import { israelDate, todayIsrael, computeEndDate } from './lib/dates';
+import { israelDate, todayIsrael, computeEndDate, addDays } from './lib/dates';
 import { MoneyError, normalizeCurrency, parseAmountAgorot, agorotToDecimal } from './lib/money';
 import { learnMerchantCategory, lookupCategoryForMerchant, normalizeMerchant } from './merchants';
+import { isValidDateStr, nextOccurrence, occurrencesBetween, type Frequency, type RecurringSchedule } from './recurring';
 
 export interface Env {
   DB: D1Database;
@@ -69,6 +70,14 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return handleIngest(req, env, db);
   }
 
+  // הוראות קבע: יצירה עצילה של התרחשויות שפקעו עד היום – לפני כל קריאת נתונים,
+  // כך שהתקציב/הסטטיסטיקות/הרשימות רואות אותן מיד, בלי cron.
+  try {
+    await materializeDueRecurring(env.DB);
+  } catch (err) {
+    console.error('materialize recurring failed', err);
+  }
+
   // ---- סטטוס כללי לדשבורד ----
   if (p === '/api/state' && method === 'GET') {
     return handleState(env, db);
@@ -114,6 +123,13 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   const catMatch = p.match(/^\/api\/categories\/(\d+)$/);
   if (catMatch && (method === 'PATCH' || method === 'PUT')) return updateCategory(req, db, Number(catMatch[1]));
   if (catMatch && method === 'DELETE') return deleteCategory(db, Number(catMatch[1]));
+
+  // ---- הוראות קבע ----
+  if (p === '/api/recurring' && method === 'GET') return listRecurring(env.DB);
+  if (p === '/api/recurring' && method === 'POST') return createRecurring(req, env.DB);
+  const recurringMatch = p.match(/^\/api\/recurring\/([\w-]+)$/);
+  if (recurringMatch && (method === 'PATCH' || method === 'PUT')) return updateRecurring(req, env.DB, recurringMatch[1]);
+  if (recurringMatch && method === 'DELETE') return deleteRecurring(env.DB, recurringMatch[1]);
 
   // ---- סטטיסטיקות ----
   if (p === '/api/stats' && method === 'GET') return getStats(db, env.DB, url);
@@ -231,6 +247,13 @@ async function deleteUser(db: D1Database, id: string) {
   if ((tx?.n ?? 0) > 0) {
     return json({ error: 'למשתמש יש עסקאות — אי אפשר למחוק אותו' }, 409);
   }
+  const rules = await db
+    .prepare('SELECT COUNT(*) AS n FROM recurring_rules WHERE user_id = ?')
+    .bind(id)
+    .first<{ n: number }>();
+  if ((rules?.n ?? 0) > 0) {
+    return json({ error: 'למשתמש יש הוראות קבע — מחקו אותן קודם' }, 409);
+  }
   const res = await db.prepare('DELETE FROM users WHERE id = ?').bind(id).run();
   if (res.meta.changes === 0) return json({ error: 'משתמש לא נמצא' }, 404);
   return json({ ok: true });
@@ -299,6 +322,7 @@ async function handleState(env: Env, db: ReturnType<typeof drizzle>) {
       notes: transactions.notes,
       user: users.name,
       userId: transactions.userId,
+      recurringRuleId: transactions.recurringRuleId,
       categoryId: transactions.categoryId,
       categoryName: categories.name,
       categoryEmoji: categories.emoji,
@@ -379,6 +403,7 @@ async function listExpenses(db: ReturnType<typeof drizzle>, url: URL) {
       notes: transactions.notes,
       externalEventId: transactions.externalEventId,
       userId: transactions.userId,
+      recurringRuleId: transactions.recurringRuleId,
       userName: users.name,
       categoryId: transactions.categoryId,
       categoryName: categories.name,
@@ -836,6 +861,286 @@ async function exportCsv(db: ReturnType<typeof drizzle>, url: URL) {
       'content-disposition': `attachment; filename="budget-export-${todayIsrael()}.csv"`,
     },
   });
+}
+
+
+// ================= הוראות קבע =================
+
+interface RecurringRuleRaw {
+  id: string;
+  user_id: string;
+  type: 'charge' | 'credit';
+  amount_agorot: number;
+  merchant: string;
+  merchant_norm: string;
+  category_id: number | null;
+  payment_method: string | null;
+  frequency: Frequency;
+  weekday: number | null;
+  day_of_month: number | null;
+  start_date: string;
+  end_date: string | null;
+  active: number;
+  last_generated_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+function scheduleOf(r: RecurringRuleRaw): RecurringSchedule {
+  return {
+    frequency: r.frequency,
+    weekday: r.weekday,
+    dayOfMonth: r.day_of_month,
+    startDate: r.start_date,
+    endDate: r.end_date,
+  };
+}
+
+/** יוצר עסקאות אמיתיות לכל התרחשות שפקעה עד היום, פעם אחת בלבד (idempotent). */
+async function materializeDueRecurring(raw: D1Database): Promise<void> {
+  const today = todayIsrael();
+  const rows = await raw.prepare('SELECT * FROM recurring_rules WHERE active = 1').all<RecurringRuleRaw>();
+  const now = new Date().toISOString();
+  for (const rule of rows.results) {
+    const fromExclusive = rule.last_generated_date ?? addDays(rule.start_date, -1);
+    const dates = occurrencesBetween(scheduleOf(rule), fromExclusive, today);
+    for (const date of dates) {
+      // 09:00 שעון ישראל (התאריך לוחש גם ב-offset קבוע, כי התאריך מחושב ב־Asia/Jerusalem)
+      const occurredAt = new Date(`${date}T09:00:00+03:00`).toISOString();
+      const eventId = `recurring:${rule.id}:${date}`;
+      const existing = await raw
+        .prepare('SELECT id FROM transactions WHERE external_event_id = ?')
+        .bind(eventId)
+        .first();
+      if (existing) continue;
+      try {
+        await raw
+          .prepare(
+            `INSERT INTO transactions
+               (id, user_id, type, amount_agorot, currency, merchant, merchant_norm, category_id,
+                payment_method, occurred_at, occurred_date, received_at, source, external_event_id,
+                notes, recurring_rule_id)
+             VALUES (?, ?, ?, ?, 'ILS', ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?)`,
+          )
+          .bind(
+            crypto.randomUUID(),
+            rule.user_id,
+            rule.type,
+            rule.amount_agorot,
+            rule.merchant,
+            rule.merchant_norm,
+            rule.category_id,
+            rule.payment_method,
+            occurredAt,
+            date,
+            now,
+            eventId,
+            'הוראת קבע',
+            rule.id,
+          )
+          .run();
+      } catch (err) {
+        // מרוץ: נוצר כבר – מתעלמים
+        if (!String(err).includes('UNIQUE')) throw err;
+      }
+    }
+    await raw
+      .prepare('UPDATE recurring_rules SET last_generated_date = ?, updated_at = ? WHERE id = ?')
+      .bind(today, now, rule.id)
+      .run();
+  }
+}
+
+interface ParsedRecurring {
+  merchant: string;
+  amountAgorot: number;
+  type: 'charge' | 'credit';
+  userId: string;
+  categoryId: number | null;
+  paymentMethod: string | null;
+  frequency: Frequency;
+  weekday: number | null;
+  dayOfMonth: number | null;
+  startDate: string;
+  endDate: string | null;
+  active: boolean;
+}
+
+function parseRecurringBody(body: Record<string, any>, existing?: RecurringRuleRaw): { ok: true; value: ParsedRecurring } | { ok: false; error: string } {
+  const get = (key: string, fallback: unknown) => (body[key] !== undefined ? body[key] : fallback);
+  const merchant = String(get('merchant', existing?.merchant ?? '') ?? '').trim();
+  if (!merchant || merchant.length > 200) return { ok: false, error: 'שם בית עסק או תיאור חובה' };
+
+  let amountAgorot: number;
+  try {
+    amountAgorot = parseAmountAgorot(get('amount', existing ? existing.amount_agorot / 100 : undefined));
+  } catch {
+    return { ok: false, error: 'סכום לא תקין' };
+  }
+
+  const frequency = String(get('frequency', existing?.frequency ?? '') ?? '');
+  if (frequency !== 'weekly' && frequency !== 'monthly') return { ok: false, error: 'תדירות לא תקינה' };
+
+  const weekdayRaw = get('weekday', existing?.weekday ?? null);
+  const weekday = weekdayRaw == null || weekdayRaw === '' ? null : Number(weekdayRaw);
+  const dayRaw = get('dayOfMonth', existing?.day_of_month ?? null);
+  const dayOfMonth = dayRaw == null || dayRaw === '' ? null : Number(dayRaw);
+  if (frequency === 'weekly' && (weekday == null || !Number.isInteger(weekday) || weekday < 0 || weekday > 6)) {
+    return { ok: false, error: 'בחירת שבועית דורשת יום בשבוע (0–6)' };
+  }
+  if (frequency === 'monthly' && (dayOfMonth == null || !Number.isInteger(dayOfMonth) || dayOfMonth < 1 || dayOfMonth > 28)) {
+    return { ok: false, error: 'בחירת חודשית דורשת יום בחודש (1–28)' };
+  }
+
+  const startDate = String(get('startDate', existing?.start_date ?? '') ?? '');
+  if (!isValidDateStr(startDate)) return { ok: false, error: 'תאריך התחלה לא תקין' };
+  const endRaw = get('endDate', existing?.end_date ?? null);
+  const endDate = endRaw == null || endRaw === '' ? null : String(endRaw);
+  if (endDate && !isValidDateStr(endDate)) return { ok: false, error: 'תאריך סיום לא תקין' };
+  if (endDate && endDate < startDate) return { ok: false, error: 'תאריך הסיום חייב להיות אחרי ההתחלה' };
+
+  const categoryRaw = get('categoryId', existing?.category_id ?? null);
+  return {
+    ok: true,
+    value: {
+      merchant,
+      amountAgorot,
+      type: get('type', existing?.type ?? 'charge') === 'credit' ? 'credit' : 'charge',
+      userId: String(get('userId', existing?.user_id ?? '') ?? ''),
+      categoryId: categoryRaw == null || categoryRaw === '' ? null : Number(categoryRaw),
+      paymentMethod: get('paymentMethod', existing?.payment_method ?? null)
+        ? String(get('paymentMethod', existing?.payment_method ?? null)).slice(0, 60)
+        : null,
+      frequency,
+      weekday: frequency === 'weekly' ? weekday : null,
+      dayOfMonth: frequency === 'monthly' ? dayOfMonth : null,
+      startDate,
+      endDate,
+      active: get('active', existing?.active ?? 1) !== false && get('active', existing?.active ?? 1) !== 0 && get('active', existing?.active ?? 1) !== '0',
+    },
+  };
+}
+
+async function resolveCategory(raw: D1Database, merchantNorm: string, categoryId: number | null): Promise<number | null> {
+  if (categoryId != null) {
+    const cat = await raw.prepare('SELECT id FROM categories WHERE id = ?').bind(categoryId).first();
+    if (!cat) return null;
+    await learnMerchantCategory(raw, merchantNorm, categoryId);
+    return categoryId;
+  }
+  return lookupCategoryForMerchant(raw, merchantNorm);
+}
+
+async function listRecurring(raw: D1Database) {
+  const today = todayIsrael();
+  const rows = await raw
+    .prepare(
+      `SELECT r.*, u.name AS user_name, c.name AS category_name, c.emoji AS category_emoji
+       FROM recurring_rules r
+       LEFT JOIN users u ON u.id = r.user_id
+       LEFT JOIN categories c ON c.id = r.category_id
+       ORDER BY r.created_at ASC`,
+    )
+    .all<RecurringRuleRaw & { user_name: string | null; category_name: string | null; category_emoji: string | null }>();
+  const rules = rows.results.map((r) => ({
+    id: r.id,
+    userId: r.user_id,
+    userName: r.user_name,
+    type: r.type,
+    amountAgorot: r.amount_agorot,
+    merchant: r.merchant,
+    categoryId: r.category_id,
+    categoryName: r.category_name,
+    categoryEmoji: r.category_emoji,
+    paymentMethod: r.payment_method,
+    frequency: r.frequency,
+    weekday: r.weekday,
+    dayOfMonth: r.day_of_month,
+    startDate: r.start_date,
+    endDate: r.end_date,
+    active: r.active === 1,
+    nextOccurrence: r.active === 1 ? nextOccurrence(scheduleOf(r), today) : null,
+    isEnded: r.end_date != null && r.end_date < today,
+    lastGeneratedDate: r.last_generated_date,
+  }));
+  // קרובים קודם; בלי התרחשות (מושהים/נסתיימו) בסוף
+  rules.sort((a, b) => {
+    if (!a.nextOccurrence && !b.nextOccurrence) return 0;
+    if (!a.nextOccurrence) return 1;
+    if (!b.nextOccurrence) return -1;
+    return a.nextOccurrence < b.nextOccurrence ? -1 : 1;
+  });
+  return json({ rules });
+}
+
+async function createRecurring(req: Request, raw: D1Database) {
+  let body: Record<string, any>;
+  try {
+    body = (await req.json()) as Record<string, any>;
+  } catch {
+    return badRequest('גוף הבבק לא תקין (JSON)');
+  }
+  const parsed = parseRecurringBody(body);
+  if (!parsed.ok) return badRequest(parsed.error);
+  const v = parsed.value;
+  const user = await raw.prepare('SELECT id FROM users WHERE id = ?').bind(v.userId).first();
+  if (!user) return badRequest('משתמש לא תקין');
+  const merchantNorm = normalizeMerchant(v.merchant);
+  const categoryId = await resolveCategory(raw, merchantNorm, v.categoryId);
+  if (v.categoryId != null && categoryId == null) return badRequest('קטגוריה לא תקינה');
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  await raw
+    .prepare(
+      `INSERT INTO recurring_rules
+         (id, user_id, type, amount_agorot, merchant, merchant_norm, category_id, payment_method,
+          frequency, weekday, day_of_month, start_date, end_date, active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(id, v.userId, v.type, v.amountAgorot, v.merchant, merchantNorm, categoryId, v.paymentMethod, v.frequency, v.weekday, v.dayOfMonth, v.startDate, v.endDate, v.active ? 1 : 0, now, now)
+    .run();
+  return json({ ok: true, id }, 201);
+}
+
+async function updateRecurring(req: Request, raw: D1Database, id: string) {
+  let body: Record<string, any>;
+  try {
+    body = (await req.json()) as Record<string, any>;
+  } catch {
+    return badRequest('גוף הבבק לא תקין (JSON)');
+  }
+  const existing = await raw.prepare('SELECT * FROM recurring_rules WHERE id = ?').bind(id).first<RecurringRuleRaw>();
+  if (!existing) return notFound('ההוראה לא נמצאה');
+  const parsed = parseRecurringBody(body, existing);
+  if (!parsed.ok) return badRequest(parsed.error);
+  const v = parsed.value;
+  if (v.userId !== existing.user_id) {
+    const user = await raw.prepare('SELECT id FROM users WHERE id = ?').bind(v.userId).first();
+    if (!user) return badRequest('משתמש לא תקין');
+  }
+  const merchantNorm = normalizeMerchant(v.merchant);
+  const categoryId = await resolveCategory(raw, merchantNorm, v.categoryId);
+  if (v.categoryId != null && categoryId == null) return badRequest('קטגוריה לא תקינה');
+  // השהיה: קדמים את last_generated_date להיום, כדי שחידוש לא ייצור התרחשויות מהתקופה המושהית
+  const lastGenerated = v.active && existing.active !== 1 ? existing.last_generated_date : v.active === false && existing.active === 1 ? todayIsrael() : existing.last_generated_date;
+  await raw
+    .prepare(
+      `UPDATE recurring_rules SET user_id=?, type=?, amount_agorot=?, merchant=?, merchant_norm=?, category_id=?,
+         payment_method=?, frequency=?, weekday=?, day_of_month=?, start_date=?, end_date=?, active=?, last_generated_date=?,
+         updated_at=? WHERE id=?`,
+    )
+    .bind(v.userId, v.type, v.amountAgorot, v.merchant, merchantNorm, categoryId, v.paymentMethod, v.frequency, v.weekday, v.dayOfMonth, v.startDate, v.endDate, v.active ? 1 : 0, lastGenerated, new Date().toISOString(), id)
+    .run();
+  return json({ ok: true });
+}
+
+async function deleteRecurring(raw: D1Database, id: string) {
+  const existing = await raw.prepare('SELECT id FROM recurring_rules WHERE id = ?').bind(id).first();
+  if (!existing) return notFound('ההוראה לא נמצאה');
+  // עסקאות שכבר נוצרו נשארות (רק הקישור להוראה נותק)
+  await raw.prepare('UPDATE transactions SET recurring_rule_id = NULL WHERE recurring_rule_id = ?').bind(id).run();
+  await raw.prepare('DELETE FROM recurring_rules WHERE id = ?').bind(id).run();
+  return json({ ok: true });
 }
 
 // ================= helpers =================
