@@ -88,6 +88,19 @@ export default function App() {
     void refresh();
   }, [refresh]);
 
+  // רענון אוטומטי כשחוזרים לאפליקציה (PWA iOS / מעבר לרקע וחזרה)
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [refresh]);
+
   const openAdd = useCallback((editing?: ExpenseRow | null) => {
     setAdding({ open: true, editing: editing ?? null });
   }, []);

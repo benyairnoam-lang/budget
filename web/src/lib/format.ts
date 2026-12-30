@@ -2,17 +2,24 @@
 
 /** אגורות ל‑₪1,234.56 (מינוס אם שלילי) */
 export function formatAgorot(agorot: number): string {
+  return formatWithSign(agorot, '');
+}
+
+/** אגורות עם סימן + לחיובי (לזיכויים) */
+export function formatAgorotSigned(agorot: number): string {
+  return formatWithSign(agorot, agorot > 0 ? '+' : '');
+}
+
+/** פנימי: בונה סכום עם סימן אופציונלי, עטוף בבידוד כיווני (U+2066…U+2069)
+ *  כדי שבמסך RTL המינוס/פלוס יוצגו תמיד בקצה השמאלי – ‎-₪35.08 */
+function formatWithSign(agorot: number, sign: string): string {
   const neg = agorot < 0;
   const abs = Math.abs(agorot);
   const shekels = Math.floor(abs / 100);
   const agorotPart = abs % 100;
   const main = shekels.toLocaleString('he-IL');
-  return `${neg ? '-' : ''}₪${main}.${String(agorotPart).padStart(2, '0')}`;
-}
-
-/** אגורות עם סימן + לחיובי (לזיכויים) */
-export function formatAgorotSigned(agorot: number): string {
-  return agorot > 0 ? `+${formatAgorot(agorot)}` : formatAgorot(agorot);
+  const s = `${sign}${neg ? '-' : ''}₪${main}.${String(agorotPart).padStart(2, '0')}`;
+  return `\u{2066}${s}\u{2069}`;
 }
 
 /** סכום להזנה: "₪12.5" – מחזיר מחרוזת נקייה לשליחה לשרת */

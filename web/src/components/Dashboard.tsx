@@ -9,7 +9,7 @@ import { Card, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Progress } from './ui/progress';
-import { Check, Plus, Repeat, Wallet } from 'lucide-react';
+import { Check, Plus, RefreshCw, Repeat, Wallet } from 'lucide-react';
 import type { RecurringRule } from '../types';
 
 /** ממיר שורת עסקה אחרונה לצורה המלאה כדי לפתוח עריכה */
@@ -36,8 +36,19 @@ function toExpenseRow(tx: RecentTransaction): ExpenseRow {
 }
 
 export default function Dashboard() {
-  const { state, userId, setUserId, openAdd, setTab } = useApp();
+  const { state, userId, setUserId, openAdd, setTab, refresh } = useApp();
   const [split, setSplit] = useState<StatsRow[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function onRefresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const budget = state?.budget ?? null;
   const s = budget?.state;
@@ -110,7 +121,19 @@ export default function Dashboard() {
       {/* הכרטיס הגדול – התקציב הזמין */}
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle>זמין היום</CardTitle>
+          <div className="flex items-center gap-1">
+            <CardTitle>זמין היום</CardTitle>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => void onRefresh()}
+              disabled={refreshing}
+              aria-label="רענון נתונים"
+              title="רענון נתונים"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+            </Button>
+          </div>
           <div className="flex items-center gap-2">
             <Badge variant={positive ? 'success' : 'danger'}>
               {positive ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : null}
