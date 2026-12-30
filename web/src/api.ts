@@ -9,6 +9,7 @@ import type {
   DuplicateRow,
   ExpenseRow,
   StatsResponse,
+  StandingOrder,
   User,
 } from './types';
 
@@ -108,6 +109,18 @@ export const api = {
     const q = qs.toString();
     return request<StatsResponse>(`/api/stats${q ? `?${q}` : ''}`);
   },
+
+  standingOrders: () => request<{ orders: StandingOrder[] }>('/api/standing-orders'),
+
+  createStandingOrder: (input: { merchant: string; amount: string; categoryId?: number | null; notes?: string | null }) =>
+    request<{ ok: boolean; id: string }>('/api/standing-orders', { method: 'POST', body: JSON.stringify(input) }),
+
+  updateStandingOrder: (
+    id: string,
+    patch: { merchant?: string; amount?: string; categoryId?: number | null; notes?: string | null },
+  ) => request<{ ok: boolean }>(`/api/standing-orders/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+
+  deleteStandingOrder: (id: string) => request<{ ok: boolean }>(`/api/standing-orders/${id}`, { method: 'DELETE' }),
 };
 
 export type { BudgetHistoryRow, BudgetInfo };

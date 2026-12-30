@@ -29,8 +29,19 @@ function toExpenseRow(tx: RecentTransaction): ExpenseRow {
 }
 
 export default function Dashboard() {
-  const { state, userId, setUserId, openAdd } = useApp();
+  const { state, userId, setUserId, openAdd, refresh } = useApp();
   const [split, setSplit] = useState<StatsRow[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  async function onRefresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   const budget = state?.budget ?? null;
   const s = budget?.state;
@@ -94,7 +105,19 @@ export default function Dashboard() {
       {/* הכרטיס הגדול – התקציב הזמין */}
       <section className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-900">
         <div className="flex items-center justify-between">
-          <div className="text-sm font-medium text-slate-500 dark:text-slate-400">זמין היום</div>
+          <div className="flex items-center gap-2">
+            <div className="text-sm font-medium text-slate-500 dark:text-slate-400">זמין היום</div>
+            <button
+              onClick={() => void onRefresh()}
+              disabled={refreshing}
+              aria-label="רענון"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-500 active:scale-95 disabled:opacity-60 dark:bg-slate-800 dark:text-slate-300"
+            >
+              <span className={refreshing ? 'inline-block animate-spin text-sm leading-none' : 'text-sm leading-none'}>
+                ⟳
+              </span>
+            </button>
+          </div>
           <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             יום {s.elapsedDays} מתוך {s.totalDays}
           </div>
@@ -120,7 +143,7 @@ export default function Dashboard() {
 
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <MiniStat label="תקציב יומי" value={formatAgorot(s.dailyBaseAgorot)} />
-          <MiniStat label="נוצף היום" value={formatAgorot(Math.max(0, s.spentTodayAgorot))} />
+          <MiniStat label="נוסף היום" value={formatAgorot(Math.max(0, s.spentTodayAgorot))} />
           <MiniStat label={s.daysLeft > 0 ? 'ימים נותרו' : 'סיום התקופה'} value={String(s.daysLeft)} />
         </div>
 
@@ -171,6 +194,40 @@ export default function Dashboard() {
           );
         })()}
       </section>
+      {/* סך הוצאות עד כה – מתחילת תקופת התקציב, כולל הוראות קבע (תצוגה בלבד) */}
+      {state?.monthlySummary && (
+        <section className="rounded-3xl bg-white p-5 shadow-sm dark:bg-slate-900">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-medium text-slate-500 dark:text-slate-400">הוצאות עד כה</div>
+            {state.monthlySummary.periodStart && (
+              <div className="text-[11px] text-slate-400">מתחילת התקופה · {formatDate(state.monthlySummary.periodStart)}</div>
+            )}
+          </div>
+          <div className="mt-1 text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">
+            {formatAgorot(state.monthlySummary.totalAgorot)}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+            <MiniStat label="הוצאות בפועל" value={formatAgorot(state.monthlySummary.realSpentAgorot)} />
+            <MiniStat
+              label={`הוראות קבע (${(state.standingOrders ?? []).length})`}
+              value={formatAgorot(state.monthlySummary.standingOrdersAgorot)}
+            />
+          </div>
+          {(state.standingOrders ?? []).length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {state.standingOrders!.map((o) => (
+                <li
+                  key={o.id}
+                  className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  {o.categoryEmoji ?? '🏷️'} {o.merchant} · {formatAgorot(o.amountAgorot)}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-2 text-[11px] text-slate-400">הסך הכולל כולל הוראות קבע</div>
+        </section>
+      )}
       {split.length > 0 && (
         <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
           <div className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">הוצאות לפי מי</div>

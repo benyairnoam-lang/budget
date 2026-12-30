@@ -60,6 +60,16 @@ export const transactions = sqliteTable(
   ],
 );
 
+// הוראות קבע – תצוגה בלבד, לא תלויות בתקופת תקציב
+export const standingOrders = sqliteTable('standing_orders', {
+  id: text('id').primaryKey(),
+  merchant: text('merchant').notNull(),
+  amountAgorot: integer('amount_agorot').notNull(),
+  categoryId: integer('category_id').references(() => categories.id, { onDelete: 'set null' }),
+  notes: text('notes'),
+  createdAt: text('created_at').notNull().default('(datetime(\'now\'))'),
+});
+
 export type User = typeof users.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type BudgetRow = typeof budgets.$inferSelect;

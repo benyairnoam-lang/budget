@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useApp } from '../App';
 import { computeEndDate, israelToday } from '../lib/dates';
-import { formatAgorot, formatDate, formatPeriod } from '../lib/format';
+import { formatAgorot, formatDate, formatPeriod, cleanAmountInput } from '../lib/format';
 import UserBadge from './UserBadge';
-import type { BudgetHistoryRow, Category, User } from '../types';
+import type { BudgetHistoryRow, Category, StandingOrder, User } from '../types';
 
 export default function Settings() {
   const { state, refresh, userId, setUserId, dark, setDark } = useApp();
@@ -28,6 +28,14 @@ export default function Settings() {
   const [newUserName, setNewUserName] = useState('');
   const [userBusy, setUserBusy] = useState(false);
   const [keyInfo, setKeyInfo] = useState<{ name: string; key: string } | null>(null);
+
+  // הוראות קבע
+  const [soName, setSoName] = useState('');
+  const [soAmount, setSoAmount] = useState('');
+  const [soCategory, setSoCategory] = useState('');
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
+  const [soSaving, setSoSaving] = useState(false);
+  const [soMsg, setSoMsg] = useState<string | null>(null);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCatName, setNewCatName] = useState('');
@@ -147,6 +155,57 @@ export default function Settings() {
       await navigator.clipboard.writeText(key);
     } catch {
       /* דפדפן חסום – מעתיקים ידנית */
+    }
+  }
+
+  // ---- הוראות קבע ----
+
+  function startEditOrder(o: StandingOrder) {
+    setEditingOrderId(o.id);
+    setSoName(o.merchant);
+    setSoAmount((o.amountAgorot / 100).toFixed(2));
+    setSoCategory(o.categoryId != null ? String(o.categoryId) : '');
+    setSoMsg(null);
+  }
+
+  async function saveOrder() {
+    setSoSaving(true);
+    setSoMsg(null);
+    try {
+      const amount = cleanAmountInput(soAmount);
+      const categoryId = soCategory === '' ? null : Number(soCategory);
+      if (editingOrderId) {
+        await api.updateStandingOrder(editingOrderId, { merchant: soName.trim(), amount, categoryId });
+        setSoMsg('✓ הוראת הקבע עודכנה');
+      } else {
+        await api.createStandingOrder({ merchant: soName.trim(), amount, categoryId });
+        setSoMsg('✓ הוראת הקבע נוספה');
+      }
+      setEditingOrderId(null);
+      setSoName('');
+      setSoAmount('');
+      setSoCategory('');
+      await refresh();
+    } catch (err) {
+      setSoMsg(err instanceof Error ? err.message : 'שגיאה בשמירה');
+    } finally {
+      setSoSaving(false);
+    }
+  }
+
+  async function deleteOrder(o: StandingOrder) {
+    if (!window.confirm(`למחוק את הוראת הקבע "${o.merchant}"?`)) return;
+    try {
+      await api.deleteStandingOrder(o.id);
+      if (editingOrderId === o.id) {
+        setEditingOrderId(null);
+        setSoName('');
+        setSoAmount('');
+        setSoCategory('');
+      }
+      await refresh();
+    } catch (err) {
+      setSoMsg(err instanceof Error ? err.message : 'שגיאה במחיקה');
     }
   }
 
@@ -319,6 +378,93 @@ export default function Settings() {
           >
             {npSaving ? 'יוצר…' : 'יצירת תקופה חדשה'}
           </button>
+        </div>
+      </section>
+
+      {/* הוראות קבע */}
+      <section className="rounded-3xl bg-white p-4 shadow-sm dark:bg-slate-900">
+        <div className="mb-1 text-sm font-semibold text-slate-500 dark:text-slate-400">הוראות קבע</div>
+        <p className="mb-3 text-xs leading-relaxed text-slate-400">
+          הוצאות קבועות שחוזרות כל חודש (לדוגמה: חשבון אינטרנט 150 ₪). הוראות הקבע מוצגות בסיכום &ldquo;הוצאות עד
+          כה&rdquo; בדשבורד, לא משנות את חישוב התקציב, ונשארות גם כשיוצרים תקופה חדשה.
+        </p>
+        <ul className="mb-3 flex flex-col gap-1">
+          {(state?.standingOrders ?? []).map((o) => (
+            <li key={o.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
+              <span className="text-lg">{o.categoryEmoji ?? '🏷️'}</span>
+              <span className="flex-1 text-sm">
+                {o.merchant}
+                {o.notes ? <span className="block text-[11px] text-slate-400">{o.notes}</span> : null}
+              </span>
+              <span className="text-sm font-semibold" style={{ direction: 'ltr' }}>
+                {formatAgorot(o.amountAgorot)}
+              </span>
+              <button
+                onClick={() => startEditOrder(o)}
+                className="px-1.5 text-sm text-slate-400"
+                aria-label="עריכה"
+              >
+                ✏️
+              </button>
+              <button onClick={() => void deleteOrder(o)} className="px-1.5 text-sm" aria-label="מחיקה">
+                🗑️
+              </button>
+            </li>
+          ))}
+          {(state?.standingOrders ?? []).length === 0 && (
+            <li className="py-2 text-center text-xs text-slate-400">אין עדיין הוראות קבע</li>
+          )}
+        </ul>
+        <div className="flex flex-col gap-2">
+          <input
+            value={soName}
+            onChange={(e) => setSoName(e.target.value)}
+            placeholder="שם ההוראה – למשל: חשבון אינטרנט"
+            className={inputCls}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              inputMode="decimal"
+              value={soAmount}
+              onChange={(e) => setSoAmount(e.target.value)}
+              placeholder="סכום (₪)"
+              className={inputCls}
+            />
+            <select
+              value={soCategory}
+              onChange={(e) => setSoCategory(e.target.value)}
+              className={inputCls}
+              aria-label="קטגוריה"
+            >
+              <option value="">ללא קטגוריה</option>
+              {categories.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.emoji} {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {soMsg && <div className="text-center text-xs text-slate-500">{soMsg}</div>}
+          <button
+            onClick={() => void saveOrder()}
+            disabled={soSaving || !soName.trim() || !soAmount.trim()}
+            className="rounded-2xl bg-indigo-600 py-2.5 font-semibold text-white active:scale-[0.98] disabled:opacity-50"
+          >
+            {soSaving ? 'שומר…' : editingOrderId ? 'שמירת שינויים' : 'הוספת הוראת קבע'}
+          </button>
+          {editingOrderId && (
+            <button
+              onClick={() => {
+                setEditingOrderId(null);
+                setSoName('');
+                setSoAmount('');
+                setSoCategory('');
+              }}
+              className="text-center text-xs text-slate-400 underline"
+            >
+              ביטול עריכה
+            </button>
+          )}
         </div>
       </section>
 

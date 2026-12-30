@@ -3,7 +3,7 @@
 
 import { drizzle } from 'drizzle-orm/d1';
 import { and, desc, eq, gte, lte, like, or, sql } from 'drizzle-orm';
-import { budgets, categories, transactions, users } from './db/schema';
+import { budgets, categories, standingOrders, transactions, users } from './db/schema';
 import { authenticateDevice } from './auth';
 import { computeBudgetState, type BudgetPeriod, type ExpenseLike } from './budget';
 import { israelDate, todayIsrael, computeEndDate } from './lib/dates';
@@ -114,6 +114,13 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   const catMatch = p.match(/^\/api\/categories\/(\d+)$/);
   if (catMatch && (method === 'PATCH' || method === 'PUT')) return updateCategory(req, db, Number(catMatch[1]));
   if (catMatch && method === 'DELETE') return deleteCategory(db, Number(catMatch[1]));
+
+  // ---- הוראות קבע (תצוגה בלבד – לא משפיעות על חישוב התקציב) ----
+  if (p === '/api/standing-orders' && method === 'GET') return listStandingOrders(db);
+  if (p === '/api/standing-orders' && method === 'POST') return createStandingOrder(req, db);
+  const soMatch = p.match(/^\/api\/standing-orders\/([\w-]+)$/);
+  if (soMatch && (method === 'PATCH' || method === 'PUT')) return updateStandingOrder(req, db, soMatch[1]);
+  if (soMatch && method === 'DELETE') return deleteStandingOrder(env.DB, soMatch[1]);
 
   // ---- סטטיסטיקות ----
   if (p === '/api/stats' && method === 'GET') return getStats(db, env.DB, url);
@@ -310,7 +317,29 @@ async function handleState(env: Env, db: ReturnType<typeof drizzle>) {
     .limit(10)
     .all();
 
-  return json({ today, users: userRows, categories: categoryRows, budget, recentTransactions: recent });
+  // ---- הוראות קבע + סיכום "הוצאות עד כה" (תצוגה בלבד) ----
+  const standingOrdersList = await listStandingOrderRows(db);
+  const standingOrdersTotalAgorot = standingOrdersList.reduce((sum, o) => sum + o.amountAgorot, 0);
+
+  // הוצאות אמיתיות (נטו) מתחילת תקופת התקציב ועד היום – אותו חישוב כמו הכרטיס הראשי
+  const realSpentAgorot = budget?.state.spentAgorot ?? 0;
+
+  const monthlySummary = {
+    periodStart: current?.start_date ?? null,
+    realSpentAgorot,
+    standingOrdersAgorot: standingOrdersTotalAgorot,
+    totalAgorot: realSpentAgorot + standingOrdersTotalAgorot,
+  };
+
+  return json({
+    today,
+    users: userRows,
+    categories: categoryRows,
+    budget,
+    recentTransactions: recent,
+    standingOrders: standingOrdersList,
+    monthlySummary,
+  });
 }
 
 interface BudgetRowRaw {
@@ -859,4 +888,102 @@ async function getPeriodExpensesRaw(raw: D1Database, period: BudgetPeriod): Prom
     occurredAt: r.occurred_date,
     occurredDate: r.occurred_date,
   }));
+}
+
+// ================= standing orders (הוראות קבע – תצוגה בלבד) =================
+
+/** שאילת משותפת: רשימת הוראות הקבע עם פרטי קטגוריה */
+async function listStandingOrderRows(db: ReturnType<typeof drizzle>) {
+  return db
+    .select({
+      id: standingOrders.id,
+      merchant: standingOrders.merchant,
+      amountAgorot: standingOrders.amountAgorot,
+      categoryId: standingOrders.categoryId,
+      categoryName: categories.name,
+      categoryEmoji: categories.emoji,
+      notes: standingOrders.notes,
+      createdAt: standingOrders.createdAt,
+    })
+    .from(standingOrders)
+    .leftJoin(categories, eq(standingOrders.categoryId, categories.id))
+    .orderBy(desc(standingOrders.createdAt))
+    .all();
+}
+
+async function listStandingOrders(db: ReturnType<typeof drizzle>) {
+  return json({ orders: await listStandingOrderRows(db) });
+}
+
+async function createStandingOrder(req: Request, db: ReturnType<typeof drizzle>) {
+  let body: Record<string, any>;
+  try {
+    body = (await req.json()) as Record<string, any>;
+  } catch {
+    return badRequest('גוף הבבק לא תקין (JSON)');
+  }
+
+  const merchant = String(body.merchant ?? '').trim();
+  if (!merchant || merchant.length > 120) return badRequest('שם הוראת הקבע לא תקין (עד 120 תווים)');
+
+  let amountAgorot: number;
+  try {
+    amountAgorot = parseAmountAgorot(body.amount ?? body.amountAgorot);
+  } catch {
+    return badRequest('סכום לא תקין');
+  }
+
+  const categoryId = body.categoryId != null && body.categoryId !== '' ? Number(body.categoryId) : null;
+  const notes = body.notes != null && String(body.notes).trim() !== '' ? String(body.notes).trim().slice(0, 300) : null;
+
+  const id = crypto.randomUUID();
+  await db
+    .insert(standingOrders)
+    .values({ id, merchant, amountAgorot, categoryId, notes, createdAt: new Date().toISOString() })
+    .run();
+
+  return json({ ok: true, id }, 201);
+}
+
+async function updateStandingOrder(req: Request, db: ReturnType<typeof drizzle>, id: string) {
+  let body: Record<string, any>;
+  try {
+    body = (await req.json()) as Record<string, any>;
+  } catch {
+    return badRequest('גוף הבבק לא תקין (JSON)');
+  }
+
+  const existing = await db.select().from(standingOrders).where(eq(standingOrders.id, id)).get();
+  if (!existing) return notFound('הוראת קבע לא נמצאה');
+
+  const patch: Record<string, unknown> = {};
+  if (body.merchant != null) {
+    const merchant = String(body.merchant).trim();
+    if (!merchant || merchant.length > 120) return badRequest('שם הוראת הקבע לא תקין (עד 120 תווים)');
+    patch.merchant = merchant;
+  }
+  if (body.amount != null || body.amountAgorot != null) {
+    try {
+      patch.amountAgorot = parseAmountAgorot(body.amount ?? body.amountAgorot);
+    } catch {
+      return badRequest('סכום לא תקין');
+    }
+  }
+  if (body.categoryId !== undefined) {
+    patch.categoryId = body.categoryId != null && body.categoryId !== '' ? Number(body.categoryId) : null;
+  }
+  if (body.notes !== undefined) {
+    patch.notes = body.notes != null && String(body.notes).trim() !== '' ? String(body.notes).trim().slice(0, 300) : null;
+  }
+
+  if (Object.keys(patch).length === 0) return badRequest('אין מה לעדכן');
+
+  await db.update(standingOrders).set(patch).where(eq(standingOrders.id, id)).run();
+  return json({ ok: true });
+}
+
+async function deleteStandingOrder(raw: D1Database, id: string) {
+  const res = await raw.prepare('DELETE FROM standing_orders WHERE id = ?').bind(id).run();
+  if ((res.meta?.changes ?? 0) === 0) return notFound('הוראת קבע לא נמצאה');
+  return json({ ok: true });
 }

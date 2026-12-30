@@ -60,12 +60,32 @@ export interface RecentTransaction {
   categoryEmoji: string | null;
 }
 
+export interface StandingOrder {
+  id: string;
+  merchant: string; // שם הוראת הקבע, למשל "חשבון אינטרנט"
+  amountAgorot: number;
+  categoryId: number | null;
+  categoryName: string | null;
+  categoryEmoji: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface MonthlySummary {
+  periodStart: string | null; // תחילת תקופת התקציב (YYYY-MM-DD), או null אם אין תקופה
+  realSpentAgorot: number; // הוצאות אמיתיות (נטו) מתחילת התקופה ועד היום
+  standingOrdersAgorot: number; // סכום כל הוראות הקבע
+  totalAgorot: number; // סך הכול: הוצאות בפועל + הוראות קבע
+}
+
 export interface AppState {
   today: string;
   users: User[];
   categories: Category[];
   budget: BudgetInfo | null;
   recentTransactions: RecentTransaction[];
+  standingOrders: StandingOrder[];
+  monthlySummary: MonthlySummary;
 }
 
 export interface ExpenseRow {
